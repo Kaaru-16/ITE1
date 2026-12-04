@@ -1,14 +1,32 @@
-import { bindProfileForms, paintAvatar } from './account-settings.js';
+import { bindProfileForms } from './account-settings.js';
+import { formatPaymentAmount, openBookingPayments, paymentPreferenceLabel } from './booking-payments.js?v=3';
+import { bindFragmentView } from './fragment-view.js?v=2';
+import { post, request } from './portal-api.js';
+import { bindWorkspaceMenu, renderWorkspaceIdentity } from './workspace-menu.js';
+import './theme.js?v=2';
 
 const byId = id => document.getElementById(id);
-const portalApi = new URL('../api/portal-data.php', import.meta.url);
+const workspaceRoutes = {
+    departures: 'departureInventoryView',
+    bookings: 'staffQueueView',
+    overview: 'adminDashboardView',
+    staff: 'staffManagementView',
+    packages: 'packageInventoryView',
+    passengers: 'passengerRecordsView',
+    account: 'profileView'
+};
+const adminViews = ['adminDashboardView', 'staffManagementView', 'packageInventoryView', 'passengerRecordsView'];
+const fragmentPages = { departures: 'departures.php', packages: 'packages.php', passengers: 'passengers.php' };
+let directorKpis = null;
 
 let currentUser = null;
 let allBookings = [];
 let allUsers = [];
 let activeBookingRef = null;
+let bookingDetailOrigin = 'staffQueueView';
 let savingBooking = false;
 let bookingFeedbackTimer;
+let departureReview = null;
 
 const today = new Date();
 let calYear = today.getFullYear();
@@ -21,47 +39,10 @@ function calendarDate(year, month, day) {
     return [year, String(month + 1).padStart(2, '0'), String(day).padStart(2, '0')].join('-');
 }
 
-async function request(action, data) {
-    const options = data === undefined ? {} : {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
-        },
-        body: JSON.stringify(data)
-    };
-    let response;
-    try {
-        const url = new URL(portalApi);
-        url.searchParams.set('action', action);
-        response = await fetch(url, options);
-        return { ...await response.json(), httpStatus: response.status };
-    } catch {
-        return { error: 'The portal could not connect. Try again.', httpStatus: response?.status };
-    }
-}
-
-const post = (action, data = {}) => request(action, data);
-
 function showMessage(id, message = '', success = false) {
     const element = byId(id);
     element.textContent = message;
     element.className = message ? (success ? 'alert-box success' : 'alert-box') : 'alert-box hidden';
-}
-
-function initTheme() {
-    const saved = localStorage.getItem('guild_theme') || 'dark';
-    document.documentElement.setAttribute('data-theme', saved);
-
-    const toggle = () => {
-        const current = document.documentElement.getAttribute('data-theme');
-        const next = current === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('guild_theme', next);
-    };
-
-    byId('themeToggleAuth').addEventListener('click', toggle);
-    byId('themeToggleNav').addEventListener('click', toggle);
 }
 
 function setAuthFieldError(field, message) {
@@ -186,114 +167,104 @@ function bindAuthEvents() {
             nameForm.reset();
         }
     });
-
-    const logout = async () => {
-        const result = await post('logout');
-        if (result.success) location.reload();
-        else window.alert(result.error || 'Sign-out failed. Try again.');
-    };
-    byId('workspaceSignOutBtn').addEventListener('click', logout);
 }
 
-function renderWorkspaceIdentity() {
-    paintAvatar(byId('workspaceAvatar'), currentUser.name, currentUser.profile_photo);
-    byId('workspaceUserName').textContent = currentUser.name;
-    byId('workspaceUserRole').textContent = currentUser.role_label ?? (currentUser.role === 'admin' ? 'Admin' : 'Staff');
-    document.querySelectorAll('[data-admin-only]').forEach(link => {
-        link.classList.toggle('hidden', currentUser.role !== 'admin');
-    });
-}
-
-function setWorkspaceMenu(open) {
-    const trigger = byId('workspaceAccount');
-    trigger.setAttribute('aria-expanded', String(open));
-    trigger.setAttribute('aria-label', open ? 'Close workspace menu' : 'Open workspace menu');
-    byId('workspaceMenu').classList.toggle('hidden', !open);
-    byId('workspaceSidebar').classList.toggle('expanded', open);
-}
-
-function bindWorkspaceMenu() {
-    const sidebar = byId('workspaceSidebar');
-    const trigger = byId('workspaceAccount');
-    let pinned = false;
-    const close = () => {
-        pinned = false;
-        setWorkspaceMenu(false);
-    };
-    trigger.addEventListener('click', () => {
-        pinned = !pinned;
-        setWorkspaceMenu(pinned);
-    });
-    sidebar.addEventListener('pointerenter', event => {
-        if (event.pointerType === 'mouse') setWorkspaceMenu(true);
-    });
-    sidebar.addEventListener('pointerleave', () => {
-        if (!pinned && !sidebar.contains(document.activeElement)) close();
-    });
-    sidebar.addEventListener('focusout', event => {
-        if (!pinned && !sidebar.contains(event.relatedTarget) && !sidebar.matches(':hover')) close();
-    });
-    document.addEventListener('pointerdown', event => {
-        if (!sidebar.contains(event.target)) close();
-    });
-    document.addEventListener('keydown', event => {
-        if (event.key !== 'Escape' || event.defaultPrevented || event.repeat || document.querySelector('dialog[open]')) return;
-        if (sidebar.classList.contains('expanded')) {
-            if (sidebar.contains(document.activeElement)) trigger.focus();
-            close();
-            event.preventDefault();
-        } else if (!byId('bookingDetailView').classList.contains('hidden')) {
-            event.preventDefault();
-            returnToBookingQueue();
-        }
+function bindWorkspaceNavigation() {
+    const close = bindWorkspaceMenu({
+        onEscape(event) {
+            if (!byId('bookingDetailView').classList.contains('hidden')) {
+                event.preventDefault();
+                returnFromBookingDetail();
+            }
+        },
+        afterSignOut: () => location.reload()
     });
     document.querySelectorAll('[data-workspace-view]').forEach(link => {
         link.addEventListener('click', () => {
-            const id = link.dataset.workspaceView;
-            switchSection(id);
-            window.scrollTo(0, 0);
-            const heading = document.querySelector('#' + id + ' .page-title');
-            if (heading) {
-                heading.tabIndex = -1;
-                heading.focus({ preventScroll: true });
-            }
             close();
+            const section = link.dataset.workspaceView;
+            const route = Object.keys(workspaceRoutes).find(key => workspaceRoutes[key] === section);
+            if (!route || (adminViews.includes(section) && currentUser?.role !== 'admin')) return;
+            const url = new URL(location.href);
+            if (url.searchParams.get('view') !== route) {
+                url.search = '';
+                url.hash = '';
+                url.searchParams.set('view', route);
+                history.pushState(null, '', url);
+            }
+            openWorkspaceLocation();
         });
     });
+    window.addEventListener('popstate', () => {
+        if (!currentUser) return;
+        close();
+        openWorkspaceLocation();
+    });
+}
+
+function openWorkspaceView(id, fragmentUrl, refresh = true) {
+    switchSection(id, refresh);
+    const route = Object.keys(workspaceRoutes).find(key => workspaceRoutes[key] === id);
+    fragmentViews[route]?.(fragmentUrl);
+    window.scrollTo(0, 0);
+    const heading = byId(id).querySelector('.page-title');
+    if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+    }
+}
+
+function openWorkspaceLocation(refresh = true) {
+    const url = new URL(location.href);
+    const route = url.searchParams.get('view');
+    const isAdmin = currentUser.role === 'admin';
+    const view = Object.hasOwn(workspaceRoutes, route) ? workspaceRoutes[route] : null;
+    const allowedView = view && (isAdmin || !adminViews.includes(view));
+    const fragmentUrl = allowedView && fragmentPages[route] ? new URL(fragmentPages[route], url) : null;
+    if (fragmentUrl) {
+        url.searchParams.delete('view');
+        fragmentUrl.search = url.search;
+        fragmentUrl.hash = url.hash;
+    }
+    openWorkspaceView(allowedView ? view : workspaceRoutes[isAdmin ? 'overview' : 'bookings'], fragmentUrl, refresh);
 }
 
 async function checkSession() {
     const data = await request('session');
-    if (data.authenticated) {
+    if (data.authenticated && data.user) {
         currentUser = data.user;
         enterWorkspace();
-    } else if (data.error && !currentUser) {
-        byId('loginAlert').textContent = data.error;
+    } else if (!currentUser) {
+        setAuthVisible(true);
+        byId('loginAlert').textContent = data.error || '';
     }
 }
 
-async function enterWorkspace() {
-    document.body.classList.remove('auth-mode');
-    document.body.classList.add('workspace-mode');
+function setAuthVisible(visible) {
+    document.body.classList.toggle('auth-mode', visible);
+    document.body.classList.toggle('workspace-mode', !visible);
+    byId('authContainer').classList.toggle('hidden', !visible);
+    byId('authThemeWrap').classList.toggle('hidden', !visible);
+}
 
-    byId('authContainer').classList.add('hidden');
-    byId('authThemeWrap').classList.add('hidden');
+async function enterWorkspace() {
+    setAuthVisible(false);
     byId('topNav').classList.remove('hidden');
     byId('workspaceSidebar').classList.remove('hidden');
     byId('appWorkspace').classList.remove('hidden');
 
-    renderWorkspaceIdentity();
+    renderWorkspaceIdentity(currentUser);
 
-    if (!await loadDashboardData()) return;
-
-    switchSection(currentUser.role === 'admin' ? 'adminDashboardView' : 'staffQueueView', false);
+    if (!await loadDashboardData() || document.querySelector('#appWorkspace > .workspace-section:not(.hidden)')) return;
+    openWorkspaceLocation(false);
 }
 
 function switchSection(sectionId, refresh = true) {
-    const sections = ['staffQueueView', 'bookingDetailView', 'adminDashboardView', 'staffManagementView', 'profileView'];
+    const sections = [...Object.values(workspaceRoutes), 'bookingDetailView'];
     if (!sections.includes(sectionId)) return;
-    if (['adminDashboardView', 'staffManagementView'].includes(sectionId) && currentUser?.role !== 'admin') return;
-    document.body.classList.toggle('figma-workspace', ['staffQueueView', 'bookingDetailView', 'profileView'].includes(sectionId));
+    if (adminViews.includes(sectionId) && currentUser?.role !== 'admin') return;
+    document.body.classList.toggle('figma-workspace', ['staffQueueView', 'bookingDetailView', 'profileView', 'departureInventoryView',
+        'packageInventoryView', 'passengerRecordsView'].includes(sectionId));
     const activeView = sectionId === 'bookingDetailView' ? 'staffQueueView' : sectionId;
     document.querySelectorAll('[data-workspace-view]').forEach(link => {
         if (link.dataset.workspaceView === activeView) link.setAttribute('aria-current', 'page');
@@ -322,9 +293,17 @@ async function loadDashboardData() {
 }
 
 function renderDashboardData(data) {
+    const changedRole = data.user.role !== currentUser.role;
     currentUser = data.user;
+    if (changedRole) {
+        renderWorkspaceIdentity(currentUser);
+        if (currentUser.role !== 'admin' && adminViews.some(id => !byId(id).classList.contains('hidden'))) {
+            openWorkspaceLocation(false);
+        }
+    }
     allBookings = data.bookings || [];
     allUsers = data.users || [];
+    directorKpis = data.kpis || null;
     const admin = currentUser.role === 'admin';
     const canReview = admin || ['review', 'review_all'].includes(currentUser.booking_access);
     byId('assigneeFilter').classList.toggle('hidden', !admin);
@@ -359,7 +338,7 @@ async function refreshBookings() {
         if (!showingBookingSummary() || previousBookings !== allBookings || previousUsers !== allUsers) return;
         if (data.httpStatus === 401) {
             location.reload();
-        } else if (data.user && (data.user.booking_access !== currentUser.booking_access
+        } else if (data.user && (data.user.role !== currentUser.role || data.user.booking_access !== currentUser.booking_access
             || JSON.stringify(data.bookings) !== JSON.stringify(previousBookings)
             || JSON.stringify(data.users) !== JSON.stringify(previousUsers))) {
             renderDashboardData(data);
@@ -370,7 +349,7 @@ async function refreshBookings() {
 }
 
 function bindWorkspaceEvents() {
-    bindWorkspaceMenu();
+    bindWorkspaceNavigation();
     byId('addStaffBtn').addEventListener('click', () => openStaffEditor());
     byId('cancelStaffBtn').addEventListener('click', () => byId('staffEditor').close());
     byId('staffEditorForm').addEventListener('submit', saveStaffEditor);
@@ -380,11 +359,15 @@ function bindWorkspaceEvents() {
     }
 
     byId('detailAssigneeSelect').addEventListener('change', updateBookingButtons);
+    byId('reviewDeparture').addEventListener('change', () => {
+        renderReviewCapacity();
+        const feedback = byId('saveToast');
+        if (feedback.classList.contains('alert-box')) feedback.classList.add('hidden');
+    });
     byId('saveBookingBtn').addEventListener('click', () => saveBookingChanges(false));
     byId('assignAllBookingsBtn').addEventListener('click', () => saveBookingChanges(true));
 
-    byId('prevMonthBtn').addEventListener('click', () => moveCalendar(-1));
-    byId('nextMonthBtn').addEventListener('click', () => moveCalendar(1));
+    bindCalendarNavigation(byId('bookingCalendar'));
 }
 
 function canAssignBookings(user) {
@@ -399,6 +382,52 @@ function selectedAssignee() {
 function updateBookingButtons() {
     byId('saveBookingBtn').disabled = savingBooking;
     byId('assignAllBookingsBtn').disabled = savingBooking || !selectedAssignee();
+}
+
+async function loadReviewCapacity(booking) {
+    const view = { booking };
+    departureReview = view;
+    byId('reviewDepartureField').hidden = true;
+    byId('reviewDeparture').replaceChildren();
+    byId('reviewCapacity').textContent = 'Checking departure capacity…';
+    const data = await post('booking_departures', { reference: booking.reference });
+    if (departureReview !== view || activeBookingRef !== booking.reference) return;
+    if (data.error) {
+        byId('reviewCapacity').textContent = data.error;
+        return;
+    }
+    Object.assign(view, data);
+    const select = byId('reviewDeparture');
+    if (!view.linked && view.departures.length && booking.status !== 'Confirmed' && !byId('detailStatusSelect').disabled) {
+        select.add(new Option('Choose a departure', ''));
+        for (const departure of view.departures) {
+            const option = new Option(`${departure.code} · ${departure.slots} seats left`, departure.id);
+            option.disabled = departure.slots < booking.guests;
+            select.add(option);
+        }
+        byId('reviewDepartureField').hidden = false;
+    }
+    renderReviewCapacity();
+}
+
+function renderReviewCapacity() {
+    const { booking, linked, departures } = departureReview;
+    const departure = linked ? departures[0] : departures.find(d => d.id === byId('reviewDeparture').value);
+    let message;
+    if (departure) {
+        message = `${departure.slots} of ${departure.capacity} seats available`;
+        message += booking.status === 'Confirmed'
+            ? ` · ${booking.guests} reserved for this booking.` : ` · ${booking.guests} needed.`;
+    } else if (booking.status === 'Confirmed' && !linked) {
+        message = 'This booking was confirmed without a scheduled departure.';
+    } else if (departures.some(d => d.slots >= booking.guests)) {
+        message = byId('detailStatusSelect').disabled
+            ? `${booking.guests} seats needed. A matching departure has enough seats.`
+            : `${booking.guests} seats needed. Select a departure to confirm.`;
+    } else {
+        message = 'No scheduled departure has enough seats for this package and travel date.';
+    }
+    byId('reviewCapacity').textContent = message;
 }
 
 async function saveBookingChanges(assignAll) {
@@ -416,7 +445,7 @@ async function saveBookingChanges(assignAll) {
     updateBookingButtons();
     const data = assignAll
         ? await post('assign_all_bookings', { assigned_to })
-        : await post('update_booking', { reference, status, assigned_to });
+        : await post('update_booking', { reference, status, assigned_to, departure_id: byId('reviewDeparture').value });
     savingBooking = false;
     updateBookingButtons();
     if (data.success) {
@@ -430,6 +459,12 @@ async function saveBookingChanges(assignAll) {
         const badge = byId('detailStatusBadge');
         badge.textContent = status;
         badge.className = `status-badge status-${status.replace(/\s+/g, '-')}`;
+        const booking = allBookings.find(item => item.reference === reference);
+        if (booking?.departure_code && byId('detailDeparture').hidden) openBookingDetail(reference, bookingDetailOrigin);
+        else if (booking) loadReviewCapacity(booking);
+    } else if (data.httpStatus === 409) {
+        const booking = allBookings.find(item => item.reference === reference);
+        if (booking) loadReviewCapacity(booking);
     }
     const toast = byId('saveToast');
     clearTimeout(bookingFeedbackTimer);
@@ -445,7 +480,78 @@ function moveCalendar(offset) {
     calYear = month.getFullYear();
     calMonth = month.getMonth();
     selectedDateStr = calendarDate(calYear, calMonth, 1);
-    renderAdminDashboard();
+    renderAdminCalendar();
+}
+
+function bindCalendarNavigation(calendar) {
+    let lastWheel = -Infinity;
+    let wheelDirection = 0;
+    let wheelDistance = 0;
+    let wheelMoved = false;
+    calendar.addEventListener('wheel', event => {
+        const { deltaX, deltaY, deltaMode, timeStamp } = event;
+        const delta = Math.abs(deltaY) >= Math.abs(deltaX) ? deltaY : deltaX;
+        if (!delta || event.ctrlKey || event.metaKey || !event.cancelable) return;
+        event.preventDefault();
+        const direction = Math.sign(delta);
+        // A trackpad sends several events for one gesture, including its momentum.
+        if (timeStamp - lastWheel > 180 || direction !== wheelDirection) {
+            wheelDistance = 0;
+            wheelMoved = false;
+        }
+        wheelDirection = direction;
+        lastWheel = timeStamp;
+        wheelDistance += Math.abs(delta) * (deltaMode === 0 ? 1 : deltaMode === 1 ? 16 : 64);
+        if (!wheelMoved && wheelDistance >= 40) {
+            wheelMoved = true;
+            moveCalendar(direction);
+        }
+    }, { passive: false });
+
+    calendar.addEventListener('keydown', event => {
+        const offset = { PageUp: -1, PageDown: 1 }[event.key];
+        if (!offset || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.preventDefault();
+        const focusedDay = event.target.closest('.cal-day');
+        moveCalendar(offset);
+        if (focusedDay) calendar.querySelector('.cal-day.selected')?.focus({ preventScroll: true });
+    });
+
+    let swipe;
+    calendar.addEventListener('pointerdown', event => {
+        if (event.pointerType === 'touch' && event.isPrimary) {
+            swipe = {
+                id: event.pointerId,
+                x: event.clientX,
+                y: event.clientY,
+                started: event.timeStamp,
+                day: event.target.closest('.cal-day[data-date]')
+            };
+        }
+    });
+    calendar.addEventListener('pointerup', event => {
+        if (swipe?.id !== event.pointerId) return;
+        const { x, y, day, started } = swipe;
+        const dx = event.clientX - x;
+        const dy = event.clientY - y;
+        swipe = null;
+        if (Math.abs(dx) >= 55 && Math.abs(dx) > Math.abs(dy)) {
+            moveCalendar(dx < 0 ? 1 : -1);
+        } else if (day && Math.hypot(dx, dy) < 10 && event.timeStamp - started < 450
+            && day.contains(document.elementFromPoint(event.clientX, event.clientY))) {
+            selectCalendarDay(day.dataset.date, calendar);
+        }
+    });
+    calendar.addEventListener('pointercancel', event => {
+        if (swipe?.id === event.pointerId) swipe = null;
+    });
+}
+
+function selectCalendarDay(date, calendar) {
+    if (date === selectedDateStr) return;
+    selectedDateStr = date;
+    renderAdminCalendar();
+    calendar.querySelector('.cal-day.selected')?.focus({ preventScroll: true });
 }
 
 function populateStaffDropdowns() {
@@ -500,7 +606,8 @@ function renderStaffQueue() {
 
     const filtered = allBookings
         .filter(b => {
-            const matchesSearch = b.reference.toLowerCase().includes(search) || b.traveler.toLowerCase().includes(search);
+            const matchesSearch = !search || [b.reference, b.invoice_no, b.traveler, b.email, b.departure_code]
+                .some(value => String(value ?? '').toLowerCase().includes(search));
             const matchesNation = !nation || b.nation === nation;
             const matchesStatus = !status || b.status === status;
             const matchesAssignee = !assignee || assigneeValue(b) === assignee;
@@ -546,17 +653,20 @@ function renderStaffQueue() {
     byId('tableFooterCount').textContent = `Showing ${filtered.length} ${filtered.length === 1 ? 'booking' : 'bookings'}`;
 }
 
-function returnToBookingQueue() {
-    switchSection('staffQueueView');
-    const previousRow = byId('bookingsTableBody').querySelector(`[data-booking-reference="${CSS.escape(activeBookingRef ?? '')}"]`);
-    (previousRow || byId('searchInput')).focus();
+function returnFromBookingDetail() {
+    switchSection(bookingDetailOrigin);
+    const fromOverview = bookingDetailOrigin === 'adminDashboardView';
+    const rows = byId(fromOverview ? 'paymentFollowUpRows' : 'bookingsTableBody');
+    const previousRow = rows.querySelector(`[data-booking-reference="${CSS.escape(activeBookingRef ?? '')}"]`);
+    (previousRow || byId(fromOverview ? 'paymentFollowUpHeading' : 'searchInput')).focus();
 }
 
-function openBookingDetail(ref) {
+function openBookingDetail(ref, origin = 'staffQueueView') {
     const b = allBookings.find(item => item.reference === ref);
     if (!b) return;
 
     activeBookingRef = ref;
+    bookingDetailOrigin = origin;
     byId('detailRefTitle').textContent = `Booking ${b.reference}`;
     byId('detailSubTitle').textContent = `${b.traveler} · ${b.nation}`;
 
@@ -566,10 +676,18 @@ function openBookingDetail(ref) {
 
     byId('detailNation').textContent = b.package && b.package !== b.nation ? `${b.nation} · ${b.package}` : b.nation;
     byId('detailDate').textContent = formatDisplayDate(b.travel_date);
-    byId('detailGuests').textContent = `${b.guests} guests`;
+    const returnDate = byId('detailReturnDate');
+    returnDate.hidden = !b.return_date;
+    returnDate.textContent = b.return_date
+        ? (b.departure_code ? 'Return: ' : 'Estimated return: ') + formatDisplayDate(b.return_date)
+        : '';
+    byId('detailGuests').textContent = `${b.guests} ${b.guests === 1 ? 'guest' : 'guests'}`;
     byId('detailRate').textContent = `PHP ${Number(b.rate).toLocaleString()}`;
     byId('detailTotal').textContent = `PHP ${(b.rate * b.guests).toLocaleString()}`;
     byId('detailRequests').textContent = b.requests || 'None';
+    byId('detailDeparture').hidden = !b.departure_code;
+    byId('detailDepartureCode').textContent = b.departure_code || '';
+    byId('detailDownpayment').textContent = b.downpayment === null ? '' : `PHP ${Number(b.downpayment).toLocaleString()}`;
 
     byId('detailContactName').textContent = b.traveler;
     byId('detailContactEmail').textContent = b.email;
@@ -585,10 +703,59 @@ function openBookingDetail(ref) {
     byId('saveToast').classList.add('hidden');
 
     switchSection('bookingDetailView');
+    loadReviewCapacity(b);
+    openBookingPayments(ref, (reference, payment) => {
+        if (currentUser?.role !== 'admin') return;
+        allBookings = allBookings.map(booking => booking.reference === reference ? { ...booking, payment } : booking);
+        renderPaymentFollowUps();
+    });
+}
+
+function renderPaymentFollowUps() {
+    const tbody = byId('paymentFollowUpRows');
+    const outstanding = allBookings.filter(b => b.payment && b.payment.balance !== '0.00');
+    outstanding.sort((a, b) => (a.payment.due_date ?? '9999-12-31').localeCompare(b.payment.due_date ?? '9999-12-31'));
+    tbody.replaceChildren();
+    for (const { reference, traveler, payment } of outstanding) {
+        const row = tbody.insertRow();
+        const button = makeButton(reference, 'action-link', () => openBookingDetail(reference, 'adminDashboardView'));
+        button.setAttribute('aria-label', `View booking ${reference}`);
+        button.dataset.bookingReference = reference;
+        row.insertCell().append(button);
+        for (const value of [traveler, formatPaymentAmount(payment.balance),
+            payment.overdue ? `${payment.status} · Overdue` : payment.status,
+            payment.due_date ? formatDisplayDate(payment.due_date) : 'No due date',
+            paymentPreferenceLabel(payment) || '—']) {
+            row.insertCell().textContent = value;
+        }
+    }
+    byId('emptyPaymentFollowUps').hidden = outstanding.length > 0;
+    tbody.closest('.table-responsive').hidden = outstanding.length === 0;
+}
+
+function renderDirectorKpis() {
+    if (!directorKpis) return;
+    const k = directorKpis;
+    const peso = value => 'PHP ' + Number(value).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    byId('kpiTotalBookings').textContent = k.total_bookings;
+    byId('kpiPassengers').textContent = `${k.passengers} passengers recorded`;
+    byId('kpiPendingReview').textContent = k.pending + k.in_review;
+    byId('kpiPendingSplit').textContent = `${k.pending} pending · ${k.in_review} in review`;
+    byId('kpiConfirmedTotal').textContent = k.confirmed;
+    byId('kpiActivePackages').textContent = k.active_packages;
+    byId('kpiOpenDepartures').textContent = `${k.open_departures} open departures`;
+    byId('kpiRevenue').textContent = peso(k.revenue_collected);
+    byId('kpiRevenueBooked').textContent = `${peso(k.revenue_booked)} booked from confirmed`;
 }
 
 function renderAdminDashboard() {
     if (currentUser?.role !== 'admin') return;
+    renderDirectorKpis();
+    renderPaymentFollowUps();
+    renderAdminCalendar();
+}
+
+function renderAdminCalendar() {
     const confirmed = allBookings.filter(b => b.status === 'Confirmed');
     if (!calendarInitialized) {
         calendarInitialized = true;
@@ -605,7 +772,8 @@ function renderAdminDashboard() {
     ];
     const month = monthNames[calMonth];
     const monthLabel = `${month} ${calYear}`;
-    byId('currentMonthLabel').textContent = monthLabel;
+    const calendarMonth = byId('currentMonthLabel');
+    if (calendarMonth.textContent !== monthLabel) calendarMonth.textContent = monthLabel;
     byId('selectedMonthShort').textContent = monthLabel;
 
     const monthPrefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
@@ -627,25 +795,17 @@ function renderAdminDashboard() {
     calGrid.innerHTML = '';
 
     // Reporting periods start on the first of the month regardless of the calendar weekday.
-    const weeks = Array.from({ length: Math.ceil(daysInMonth / 7) }, (_, index) => ({
-        label: `Days ${index * 7 + 1}–${Math.min((index + 1) * 7, daysInMonth)}`,
-        count: 0,
-        amount: 0
-    }));
-
-    monthBookings.forEach(b => {
-        const dayNum = parseInt(b.travel_date.split('-')[2], 10);
-        const wIdx = Math.min(Math.floor((dayNum - 1) / 7), 4);
-        weeks[wIdx].count += 1;
-        weeks[wIdx].amount += (b.rate * b.guests);
+    const selectedDay = Number(selectedDateStr.slice(-2));
+    const periodStart = Math.floor((selectedDay - 1) / 7) * 7 + 1;
+    const periodEnd = Math.min(periodStart + 6, daysInMonth);
+    const periodBookings = monthBookings.filter(booking => {
+        const day = Number(booking.travel_date.slice(-2));
+        return day >= periodStart && day <= periodEnd;
     });
-
-    const selectedDayNum = parseInt(selectedDateStr.split('-')[2], 10) || 1;
-    const activeWeekIdx = Math.min(Math.floor((selectedDayNum - 1) / 7), 4);
-    const activeWeek = weeks[activeWeekIdx];
-    byId('selectedWeekLabel').textContent = activeWeek.label;
-    byId('adminWeeklyTotal').textContent = `PHP ${activeWeek.amount.toLocaleString()}`;
-    byId('adminWeeklyCount').textContent = `${activeWeek.count} confirmed in this period`;
+    const periodTotal = periodBookings.reduce((sum, booking) => sum + booking.rate * booking.guests, 0);
+    byId('selectedWeekLabel').textContent = `Days ${periodStart}–${periodEnd}`;
+    byId('adminWeeklyTotal').textContent = `PHP ${periodTotal.toLocaleString()}`;
+    byId('adminWeeklyCount').textContent = `${periodBookings.length} confirmed in this period`;
 
     for (let i = 0; i < firstDayIndex; i++) {
         const emptyCell = document.createElement('div');
@@ -670,28 +830,9 @@ function renderAdminDashboard() {
                 ${dayTotal > 0 ? `<div class="cal-badge-amount">PHP ${dayTotal.toLocaleString()}</div>` : ''}
             </div>
         `;
-        cell.addEventListener('click', () => {
-            selectedDateStr = dateStr;
-            renderAdminDashboard();
-            calGrid.querySelector('[data-date="' + dateStr + '"]')?.focus();
-        });
+        cell.addEventListener('click', () => selectCalendarDay(dateStr, calGrid));
         calGrid.appendChild(cell);
     }
-
-    const weeklyList = byId('weeklyBreakdownList');
-    weeklyList.innerHTML = '';
-    weeks.forEach((w, idx) => {
-        const row = document.createElement('div');
-        row.className = `weekly-row ${idx === activeWeekIdx ? 'active-week' : ''}`;
-        row.innerHTML = `
-            <div>
-                <strong>${w.label}</strong><br>
-                <small class="text-secondary">${w.count} booking(s)</small>
-            </div>
-            <div class="text-gold"><strong>PHP ${w.amount.toLocaleString()}</strong></div>
-        `;
-        weeklyList.appendChild(row);
-    });
 
 }
 
@@ -802,13 +943,17 @@ const resetProfileForms = bindProfileForms({
     getUser: () => currentUser,
     updateUser(user) {
         currentUser = user;
-        renderWorkspaceIdentity();
+        renderWorkspaceIdentity(currentUser);
     },
     post,
     showMessage
 });
+const fragmentViews = {
+    departures: bindFragmentView(byId('departureInventoryView'), 'departures.php', 'departures', 'Departure inventory'),
+    packages: bindFragmentView(byId('packageInventoryView'), 'packages.php', 'packages', 'Tour packages'),
+    passengers: bindFragmentView(byId('passengerRecordsView'), 'passengers.php', 'passengers', 'Passenger records')
+};
 
-initTheme();
 bindAuthEvents();
 bindPasswordVisibility(byId('passwordForm'));
 bindWorkspaceEvents();

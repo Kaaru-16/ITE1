@@ -5,13 +5,16 @@
         <meta content="width=device-width, initial-scale=1" name="viewport"/>
         <title>Natlan | Teyvat Travel Services</title>
         <link href="image/site-icon.png" rel="icon" type="image/png"/>
-        <link href="css/shared.css?v=2" rel="stylesheet"/>
+        <link href="css/shared.css?v=5" rel="stylesheet"/>
         <link href="css/nation.css" rel="stylesheet"/>
         <link href="css/natlan.css" rel="stylesheet"/>
         <link href="css/nation-media.css" rel="stylesheet"/>
-        <link href="css/inquiry.css" rel="stylesheet"/>
-        <script src="js/inquiry.js?v=2" defer></script>
-        <script src="js/animations.js?v=2" defer></script>
+        <link href="css/inquiry.css?v=13" rel="stylesheet"/>
+        <script src="js/email-field.js?v=1" defer></script>
+        <script src="js/phone-field.js?v=1" defer></script>
+        <script src="js/inquiry.js?v=15" defer></script>
+        <script src="js/account.js?v=4" defer></script>
+        <script src="js/animations.js?v=3" defer></script>
     </head>
     <body class="natlan-page">
         <a class="skip" href="#main">Skip to content</a>
@@ -20,12 +23,13 @@
             <nav aria-label="Main navigation" class="guild-nav">
                 <details class="nation-menu">
                     <summary>Seven-Nation Tour Packages <img alt="" height="22" src="image/next-arrow.png" width="18"/></summary>
-                    <div class="nation-options"> <a href="mondstadt.html">Mondstadt</a> <a href="liyue.html">Liyue</a> <a href="inazuma.html">Inazuma</a> <a href="sumeru.html">Sumeru</a> <a href="fontaine.html">Fontaine</a> <a href="natlan.html">Natlan</a> <a href="snezhnaya.html">Snezhnaya</a> </div>
+                    <div class="nation-options"> <a href="mondstadt.html">Mondstadt</a> <a href="liyue.html">Liyue</a> <a href="inazuma.html">Inazuma</a> <a href="sumeru.html">Sumeru</a> <a href="fontaine.html">Fontaine</a> <a href="natlan.html">Natlan</a> <a href="snezhnaya.html">Snezhnaya</a> <a href="departures.php">Tour departures</a> <a href="bookings.php">My Bookings</a> </div>
                 </details>
                 <a aria-label="Teyvat Travel Services home" class="guild-logo" href="company.html"><img alt="Teyvat Travel Services" height="79" src="../shared/image/home-imgLogo12.png" width="117"/></a>
                 <a href="company.html#our-story">Our Guild and Story</a>
                 <a href="company.html#travel-notes">FAQs</a>
             </nav>
+            <a class="account-link" href="login.php">Sign in</a>
         </header>
         <main class="nation-world natlan-world" id="main">
             <section aria-label="Natlan tour package" class="destination-scene">
@@ -111,7 +115,7 @@
                         <li>Meals unless specifically confirmed</li>
                         <li>Personal purchases and optional activities</li>
                     </ul>
-                    <p class="package-note">Illustrative educational package. PHP 14,800 is a sample price from the design, not a confirmed offer. No live availability or booking is offered.</p>
+                    <p class="package-note">Illustrative educational package. PHP 14,800 is a sample price from the design, not a confirmed offer. See <a href="departures.php?nation=Natlan">Tour departures</a> for scheduled dates and seats left.</p>
                 </aside>
             </section>
         </main>

@@ -1,6 +1,11 @@
 <?php
+// Booking submission from the public site's booking dialog (signed-in travelers only).
+// Saves the booking on the traveler's own customer row, with its invoice number, add-ons and total, in one transaction.
+require_once dirname(__DIR__) . '/includes/customer.php';
+require_once dirname(__DIR__, 2) . '/shared/payment-methods.php';
 
 header("Content-Type: application/json; charset=UTF-8");
+header('Cache-Control: no-store');
 
 function inquiryResponse(int $status, array $body): never
 {
@@ -9,38 +14,25 @@ function inquiryResponse(int $status, array $body): never
     exit;
 }
 
-function mobileNumberError(string $phone): ?string
+function updatePaymentPreference(array $input, array $customer): never
 {
-    if ($phone === "") return null;
-
-    // The browser uses the same calling codes, lengths, and mobile prefixes.
-    $rulesPath = __DIR__ . "/../data/phone-lengths.json";
-    $metadata = is_readable($rulesPath) ? json_decode(file_get_contents($rulesPath), true) : null;
-    if (empty($metadata["callingCodes"])) {
-        inquiryResponse(500, ["success" => false, "message" => "Phone number validation is temporarily unavailable."]);
+    $choice = $input['preference'] ?? null;
+    $method = $input['method'] ?? null;
+    $methods = array_diff_key(PAYMENT_METHODS, ['other' => true]);
+    if (!in_array($choice, ['instructions', 'later'], true)) {
+        inquiryResponse(422, ['success' => false, 'message' => 'Choose a valid payment option.']);
     }
-
-    $invalid = "Enter a valid mobile number for this calling code.";
-    if (!preg_match('/\A\+([1-9][0-9]+)\z/', $phone, $matches)) return $invalid;
-
-    $digits = $matches[1];
-    for ($prefixLength = 1; $prefixLength <= 3; $prefixLength++) {
-        $rule = $metadata["callingCodes"][substr($digits, 0, $prefixLength)] ?? null;
-        if (!$rule) continue;
-
-        $nationalNumber = substr($digits, $prefixLength);
-        $lengths = $rule["lengths"];
-        $length = strlen($nationalNumber);
-        $maximum = max($lengths);
-        if ($length > $maximum) return "Enter up to $maximum digits.";
-        if (!in_array($length, $lengths, true)) {
-            return count($lengths) === 1
-                ? "Enter exactly $maximum digits."
-                : "Allowed digit counts are " . implode(", ", $lengths) . ".";
-        }
-        return preg_match('/\A(?:' . $rule["pattern"] . ')\z/', $nationalNumber) === 1 ? null : $invalid;
+    if ($method !== null && ($choice !== 'instructions' || !is_string($method) || !isset($methods[$method]))) {
+        inquiryResponse(422, ['success' => false, 'message' => 'Choose a listed payment method.']);
     }
-    return $invalid;
+    $orderId = departureId($input['order'] ?? null);
+    if (!customerBooking(db(), (string) $customer['customer_id'], $orderId)) {
+        inquiryResponse(404, ['success' => false, 'message' => 'That booking was not found in your account.']);
+    }
+    departureQuery(db(), "UPDATE order_details SET payment_preference = ?,
+        preferred_payment_method = CASE WHEN ? = 'later' THEN NULL ELSE COALESCE(?, preferred_payment_method) END
+        WHERE order_id = ?", [$choice, $choice, $method, $orderId]);
+    inquiryResponse(200, ['success' => true, 'methods' => $choice === 'instructions' ? $methods : []]);
 }
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
@@ -54,6 +46,25 @@ if (!is_array($data)) {
     inquiryResponse(400, ["success" => false, "message" => "Invalid request."]);
 }
 
+try {
+    if (!startCustomerSession()) throw new RuntimeException('Could not start the traveler session.');
+    $customer = currentCustomer();
+} catch (RuntimeException $error) {
+    error_log('Booking session: ' . $error->getMessage());
+    inquiryResponse(503, ['success' => false, 'message' => 'Bookings are temporarily unavailable. Please try again later.']);
+}
+if (!validCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+    inquiryResponse(403, ['success' => false, 'message' => 'Your session expired. Reload the page and try again.']);
+}
+if (!$customer) {
+    inquiryResponse(401, ['success' => false, 'signIn' => true, 'message' => 'Sign in to book your journey.']);
+}
+session_write_close();
+
+if (($_GET['action'] ?? '') === 'payment_preference') {
+    updatePaymentPreference($data, $customer);
+}
+
 // Package mapping
 $packages = [
     "mondstadt" => "Mondstadt",
@@ -65,33 +76,21 @@ $packages = [
     "snezhnaya" => "Snezhnaya"
 ];
 
-$name = $data["traveler"] ?? "";
-$email = $data["email"] ?? "";
+// The lead traveler's name and email are the signed-in account's; the form only shows them.
 $phone = $data["phone"] ?? "";
 $packageKey = $data["package"] ?? "";
 $travelDate = $data["date"] ?? "";
-$travelers = filter_var(
-    $data["travelers"] ?? null,
-    FILTER_VALIDATE_INT
-);
+$travelerCount = $data["travelers"] ?? null;
+$travelers = is_int($travelerCount) || is_string($travelerCount)
+    ? filter_var($travelerCount, FILTER_VALIDATE_INT)
+    : false;
 $requests = $data["requests"] ?? "";
+$departure = isset($data['departure']) ? departureId($data['departure']) : null;
+$addons = $data['addons'] ?? [];
 
 $errors = [];
-if (!is_string($name) || trim($name) === "") {
-    $errors["traveler"] = "Enter the lead traveler's name.";
-} elseif (preg_match('/\p{N}/u', $name)) {
-    $errors["traveler"] = "Enter a name without numbers.";
-} elseif (strlen(trim($name)) > 120) {
-    $errors["traveler"] = "Enter a shorter name.";
-}
-if (!is_string($email) || !filter_var(trim($email), FILTER_VALIDATE_EMAIL) || strlen(trim($email)) > 254) {
-    $errors["email"] = "Enter a valid email address.";
-} else {
-    $emailDomain = substr(strrchr(trim($email), "@"), 1);
-    // Keep this domain check in sync with the booking form.
-    if (preg_match('/(?:^|\.)(?:edu(?:\.[a-z]{2})?|(?:ac|sch)\.[a-z]{2}|k12\.[a-z]{2}\.us|school|deped\.gov\.ph)$/iD', $emailDomain)) {
-        $errors["email"] = "Use a personal email address. School email addresses are not accepted.";
-    }
+if (isset($data['departure']) && $departure === null) {
+    $errors['date'] = 'Choose a valid scheduled departure.';
 }
 $phoneError = is_string($phone) ? mobileNumberError(trim($phone)) : "Enter a valid phone number.";
 if ($phoneError !== null) {
@@ -103,15 +102,15 @@ if (!is_string($packageKey) || !isset($packages[$packageKey])) {
 if ($travelers === false || $travelers < 1 || $travelers > 1000000) {
     $errors["travelers"] = "Enter a whole number of travelers between 1 and 1,000,000.";
 }
+if (!is_array($addons) || array_filter($addons, static fn($code) => !is_string($code) || !isset(BOOKING_ADDONS[$code]))) {
+    $errors["addons"] = "Choose listed add-ons only.";
+}
 if (!is_string($requests) || strlen(trim($requests)) > 65535) {
     $errors["requests"] = "Shorten your special requests.";
 }
 
-$date = is_string($travelDate) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $travelDate)
-    ? DateTime::createFromFormat("!Y-m-d", $travelDate)
-    : false;
-if (!$date || $date->format("Y-m-d") !== $travelDate || $travelDate < date("Y-m-d")) {
-    $errors["date"] = "Choose today or a later date.";
+if (!is_string($travelDate) || !departureDate($travelDate) || $travelDate < earliestBookingDate()) {
+    $errors["date"] = "Choose tomorrow or a later date (Philippine time).";
 }
 
 if ($errors) {
@@ -123,31 +122,55 @@ if ($errors) {
 }
 
 try {
-    require_once dirname(__DIR__, 2) . '/database/connection.php';
-
+    $pdo = db();
     $pdo->beginTransaction();
-    $stmt = $pdo->prepare("CALL create_booking_inquiry(?, ?, ?, ?, ?, ?, ?)");
-    $stmt->execute([
-        $packages[$packageKey],
-        trim($name),
-        trim($email),
-        trim($phone) ?: null,
-        $travelers,
-        $travelDate,
-        trim($requests) ?: null
-    ]);
-    $orderId = $stmt->fetchColumn();
-    $stmt->closeCursor();
-    if ($orderId === false) {
-        throw new RuntimeException("The booking procedure did not return an order reference.");
+    // Found by nation, so the Director can rename a package without breaking its nation page.
+    $package = departureQuery($pdo, 'SELECT p.package_id, p.package_name, p.package_price FROM packages p
+        JOIN nations n ON n.nation_id = p.nation_id WHERE n.nation_name = ? AND p.is_active = 1 ORDER BY p.package_id LIMIT 1',
+        [$packages[$packageKey]])->fetch();
+    if (!$package) {
+        $pdo->rollBack();
+        inquiryResponse(409, ['success' => false, 'message' => 'This package is not currently offered. Choose another nation.']);
     }
-
+    $scheduled = null;
+    if ($departure !== null) {
+        $scheduled = lockDeparture($pdo, $departure);
+        if (!$scheduled || !$scheduled['published'] || $scheduled['start_date'] < earliestBookingDate()
+            || (string) $scheduled['package_id'] !== (string) $package['package_id'] || $scheduled['start_date'] !== $travelDate
+            || (int) $scheduled['capacity'] - confirmedDepartureGuests($pdo, $departure) < $travelers) {
+            $pdo->rollBack();
+            inquiryResponse(409, ['success' => false, 'message' => 'This departure is unavailable for your group. Choose another departure or reduce your group size.']);
+        }
+    }
+    $rate = $scheduled['price'] ?? $package['package_price'];
+    $lines = invoiceLines(tourDescription($package['package_name'], $scheduled['tour_code'] ?? null, $travelDate,
+        $scheduled['end_date'] ?? null), $rate, $travelers, $addons);
+    $total = invoiceTotal($lines);
+    $dueDate = paymentDeadline($travelDate);
+    // The booking belongs to the traveler's own customer row. A flexible booking keeps its tour rate in departure_rate,
+    // and the Director can only confirm it on a departure with that rate.
+    departureQuery($pdo, 'INSERT INTO order_details (customer_id, package_id, pax_number, travel_date, order_status, order_req,
+            addons, payment_total, payment_due_date, departure_id, departure_rate, departure_downpayment)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [$customer['customer_id'], $package['package_id'], $travelers, $travelDate,
+        'Pending', trim($requests) ?: null, implode(',', array_column(array_slice($lines, 1), 'item_code')), $total, $dueDate,
+        $scheduled ? $departure : null, $rate, $scheduled['downpayment'] ?? null]);
+    $orderId = $pdo->lastInsertId();
+    $invoice = invoiceNumber($orderId);
+    departureQuery($pdo, 'UPDATE order_details SET invoice_no = ? WHERE order_id = ?', [$invoice, $orderId]);
+    if (trim($phone) !== '') {
+        departureQuery($pdo, 'UPDATE customer_data SET customer_cell = ? WHERE customer_id = ?', [trim($phone), $customer['customer_id']]);
+    }
     $pdo->commit();
 
     inquiryResponse(200, [
         "success" => true,
-        "message" => "Your booking inquiry has been saved!",
-        "id" => $orderId
+        "message" => "Your booking has been saved!",
+        "id" => $orderId,
+        "invoice_no" => $invoice,
+        "lines" => array_map(static fn(array $line): array => $line + ['amount' => invoiceTotal([$line])], $lines),
+        "total" => $total,
+        "due_date" => $dueDate,
+        "return_date" => $scheduled['end_date'] ?? bookingReturnDate($travelDate, $packageKey),
     ]);
 
 } catch (RuntimeException $e) {

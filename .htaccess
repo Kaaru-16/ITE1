@@ -1,0 +1,5 @@
+# XAMPP serves this whole project folder, so hide what only PHP or developers use:
+# dotfiles (.git), the database and test folders, includes, shared PHP and the *-store.php back ends.
+Options -Indexes
+DirectoryIndex index.php company.html
+RedirectMatch 404 "/(?:\.|database/|tests/|[^/]+/includes/|shared/[^/]+\.php$|[^/]+-store\.php$)"

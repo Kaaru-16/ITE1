@@ -1,5 +1,10 @@
 <?php
 
+require_once dirname(__DIR__, 2) . '/shared/passwords.php';
+require_once dirname(__DIR__, 2) . '/database/departures.php';
+require_once __DIR__ . '/payment-store.php';
+require_once __DIR__ . '/catalog-store.php';
+
 function liveQuery(PDO $db, string $sql, array $params = []): PDOStatement
 {
     $query = $db->prepare($sql);
@@ -28,43 +33,89 @@ function liveUser(array $record, bool $ownAccount = false): array
     ], $ownAccount);
 }
 
+function liveBookingScope(array $actor): array
+{
+    return match (true) {
+        $actor['role'] === 'admin', in_array($actor['booking_access'], ['view_all', 'review_all'], true) => ['1 = 1', []],
+        in_array($actor['booking_access'], ['view', 'review'], true) => ['o.assigned_user_id = ?', [$actor['id']]],
+        default => ['1 = 0', []],
+    };
+}
+
 function liveBookings(PDO $db, array $actor): array
 {
-    if ($actor['role'] === 'staff' && !in_array($actor['booking_access'], ['view', 'review', 'view_all', 'review_all'], true)) {
-        return [];
-    }
+    [$scope, $params] = liveBookingScope($actor);
+    $isAdmin = $actor['role'] === 'admin';
+    $paymentColumns = $isAdmin ? ', o.payment_due_date, o.payment_total, o.payment_preference,
+        o.preferred_payment_method, COALESCE(pay.paid, 0.00) AS amount_paid' : '';
+    $paymentJoin = $isAdmin ? ' LEFT JOIN (SELECT order_id, SUM(amount) AS paid FROM order_payments GROUP BY order_id) pay
+                                 ON pay.order_id = o.order_id' : '';
     $sql = 'SELECT o.order_id, o.travel_date, o.pax_number, o.order_status, o.order_req,
-                   o.assigned_user_id, c.customer_name, c.customer_email, c.customer_cell,
-                   p.package_name, p.package_price, n.nation_name, u.display_name AS assignee
+                   o.assigned_user_id, o.invoice_no, c.customer_name, c.customer_email, c.customer_cell,
+                   p.package_name, COALESCE(o.departure_rate, p.package_price) AS package_price,
+                   o.departure_downpayment, d.tour_code, d.end_date, n.nation_name, u.display_name AS assignee' . $paymentColumns . '
             FROM order_details AS o
             JOIN customer_data AS c ON c.customer_id = o.customer_id
             JOIN packages AS p ON p.package_id = o.package_id
             JOIN nations AS n ON n.nation_id = p.nation_id
-            LEFT JOIN users AS u ON u.user_id = o.assigned_user_id';
-    $params = [];
-    if ($actor['role'] !== 'admin' && !in_array($actor['booking_access'], ['view_all', 'review_all'], true)) {
-        $sql .= ' WHERE o.assigned_user_id = ?';
-        $params[] = $actor['id'];
-    }
+            LEFT JOIN users AS u ON u.user_id = o.assigned_user_id
+            LEFT JOIN departures AS d ON d.departure_id = o.departure_id' . $paymentJoin . '
+            WHERE ' . $scope;
     $bookings = [];
+    $today = bookingToday()->format('Y-m-d');
     foreach (liveQuery($db, $sql . ' ORDER BY o.order_id DESC', $params) as $row) {
         $bookings[] = [
             'reference' => (string) $row['order_id'],
+            'invoice_no' => $row['invoice_no'],
             'traveler' => $row['customer_name'],
             'email' => $row['customer_email'],
             'phone' => $row['customer_cell'] ?: 'Not provided',
             'nation' => $row['nation_name'],
             'package' => $row['package_name'],
             'travel_date' => $row['travel_date'],
+            'return_date' => $row['end_date'] ?? bookingReturnDate($row['travel_date'], $row['nation_name']),
             'guests' => (int) $row['pax_number'],
             'rate' => (float) $row['package_price'],
+            'departure_code' => $row['tour_code'],
+            'downpayment' => $row['tour_code'] === null ? null : (float) $row['departure_downpayment'],
             'requests' => $row['order_req'],
             'status' => $row['order_status'],
             'assigned_to' => $row['assignee'] ?? 'Unassigned',
             'assigned_user_id' => $row['assigned_user_id'] === null ? null : (int) $row['assigned_user_id'],
+            ...($isAdmin ? ['payment' => paymentTotals($row['payment_total'], $row['package_price'],
+                (int) $row['pax_number'], paymentCents($row['amount_paid']), $row['payment_due_date'], $today)
+                + paymentPreferenceFields($row)] : []),
         ];
     }
     return $bookings;
+}
+
+function bookingDepartureChoices(PDO $db, array $actor, array $input): never
+{
+    [$scope, $params] = liveBookingScope($actor);
+    $booking = liveQuery($db, 'SELECT o.departure_id, o.package_id, o.travel_date
+        FROM order_details o WHERE o.order_id = ? AND ' . $scope,
+        [departureId(field($input, 'reference')), ...$params])->fetch();
+    if (!$booking) reply(['error' => 'Booking unavailable.'], 404);
+
+    $date = $booking['travel_date'];
+    if ($booking['departure_id'] === null && (!departureDate($date) || $date < bookingToday()->format('Y-m-d'))) {
+        reply(['linked' => false, 'departures' => []]);
+    }
+    $filters = $booking['departure_id'] === null
+        ? ['from' => $date, 'to' => $date, 'package' => $booking['package_id']]
+        : ['id' => $booking['departure_id']];
+    $choices = [];
+    foreach (departureRows($db, $filters, true) as $row) {
+        if ($booking['departure_id'] === null && !$row['published']) continue;
+        $choices[] = [
+            'id' => (string) $row['departure_id'],
+            'code' => $row['tour_code'],
+            'capacity' => (int) $row['capacity'],
+            'slots' => (int) $row['slots'],
+        ];
+    }
+    reply(['linked' => $booking['departure_id'] !== null, 'departures' => $choices]);
 }
 
 function saveLiveStaff(PDO $db, array $input, bool $signup): never
@@ -98,14 +149,14 @@ function saveLiveStaff(PDO $db, array $input, bool $signup): never
             $params = [$name, $email, $status, $access];
             if ($password !== '') {
                 $sql .= ', password_hash = ?';
-                $params[] = password_hash($password, PASSWORD_BCRYPT);
+                $params[] = hashPassword($password);
             }
             $params[] = $id;
             liveQuery($db, $sql . " WHERE user_id = ? AND role = 'staff'", $params);
         } else {
             liveQuery($db, "INSERT INTO users (display_name, email, password_hash, role, access_status, booking_access)
                             VALUES (?, ?, ?, 'staff', ?, ?)",
-                [$name, $email, password_hash($password, PASSWORD_BCRYPT), $status, $access]);
+                [$name, $email, hashPassword($password), $status, $access]);
         }
     } catch (PDOException $error) {
         if ($error->getCode() === '23000') {
@@ -135,14 +186,16 @@ function updateLiveBooking(PDO $db, array $actor, array $input): never
     if (!in_array($status, ['Pending', 'In review', 'Confirmed'], true)) {
         reply(['error' => 'Choose a valid booking status.'], 422);
     }
-    $reference = field($input, 'reference');
-    if (!preg_match('/\A[1-9][0-9]{0,19}\z/', $reference)) {
+    $reference = departureId(field($input, 'reference'));
+    if ($reference === null) {
         reply(['error' => 'Booking unavailable.'], 404);
     }
     $assignee = field($input, 'assigned_to');
     $db->beginTransaction();
     try {
-        $booking = liveQuery($db, 'SELECT assigned_user_id FROM order_details WHERE order_id = ? FOR UPDATE',
+        $booking = liveQuery($db, 'SELECT assigned_user_id, departure_id, package_id, travel_date,
+                                          pax_number, order_status, payment_total, departure_rate
+                                     FROM order_details WHERE order_id = ? FOR UPDATE',
             [$reference])->fetch();
         if (!$booking) {
             $db->rollBack();
@@ -165,13 +218,49 @@ function updateLiveBooking(PDO $db, array $actor, array $input): never
         if ($isAdmin) {
             if ($assignee === 'Unassigned') {
                 $assignedId = null;
-            } elseif (!preg_match('/\A[1-9][0-9]{0,19}\z/', $assignee)
+            } elseif (departureId($assignee) === null
                 || ($assignee !== (string) $assignedId && !eligibleAssignee($db, $assignee))) {
                 $db->rollBack();
                 reply(['error' => 'Choose an approved staff member with booking access.'], 422);
             } else {
                 $assignedId = $assignee;
             }
+        }
+        $newDeparture = null;
+        if ($status === 'Confirmed' && $booking['order_status'] !== 'Confirmed') {
+            $departureId = $booking['departure_id'] ?? departureId(field($input, 'departure_id'));
+            if ($departureId === null) {
+                $db->rollBack();
+                reply(['error' => 'Choose a scheduled departure before confirming this booking.'], 422);
+            }
+            // Serialize confirmation and release against other bookings for this departure.
+            $departure = lockDeparture($db, (string) $departureId);
+            if (!$departure || !$departure['bookable_date'] || ($booking['departure_id'] === null
+                && (!$departure['published'] || $departure['start_date'] !== $booking['travel_date']
+                    || (string) $departure['package_id'] !== (string) $booking['package_id']))) {
+                $db->rollBack();
+                reply(['error' => 'Choose an available departure for this package and travel date.'], 409);
+            }
+            if (confirmedDepartureGuests($db, (string) $departureId) + (int) $booking['pax_number'] > (int) $departure['capacity']) {
+                $db->rollBack();
+                reply(['error' => 'This departure no longer has enough seats to confirm this group.'], 409);
+            }
+            if ($booking['departure_id'] === null) {
+                // The invoice fixed the per-traveler tour rate (add-ons are billed on top); older bookings only have the total.
+                if ($booking['departure_rate'] !== null ? paymentCents($booking['departure_rate']) !== paymentCents($departure['price'])
+                    : $booking['payment_total'] !== null
+                        && paymentCents($booking['payment_total']) !== paymentCents($departure['price']) * (int) $booking['pax_number']) {
+                    $db->rollBack();
+                    reply(['error' => 'Choose a departure whose price matches the booking invoice.'], 409);
+                }
+                $newDeparture = $departure;
+            }
+        } elseif ($booking['departure_id'] !== null && $status !== 'Confirmed' && $booking['order_status'] === 'Confirmed') {
+            lockDeparture($db, (string) $booking['departure_id']);
+        }
+        if ($newDeparture) {
+            liveQuery($db, 'UPDATE order_details SET departure_id = ?, departure_rate = ?, departure_downpayment = ? WHERE order_id = ?',
+                [$newDeparture['departure_id'], $newDeparture['price'], $newDeparture['downpayment'], $reference]);
         }
         liveQuery($db, 'UPDATE order_details SET order_status = ?, assigned_user_id = ? WHERE order_id = ?',
             [$status, $assignedId, $reference]);
@@ -188,7 +277,7 @@ function updateLiveBooking(PDO $db, array $actor, array $input): never
 function assignAllBookings(PDO $db, array $actor, array $input): never
 {
     $assignee = field($input, 'assigned_to');
-    if (!preg_match('/\A[1-9][0-9]{0,19}\z/', $assignee)) {
+    if (departureId($assignee) === null) {
         reply(['error' => 'Select a staff member to assign all bookings.'], 422);
     }
     $db->beginTransaction();
@@ -210,24 +299,30 @@ function assignAllBookings(PDO $db, array $actor, array $input): never
     reply(['success' => true, 'updated' => $updated, 'bookings' => liveBookings($db, $actor)]);
 }
 
-function handleLivePortal(PDO $db, string $action, array $input): never
+function liveSessionUser(PDO $db): ?array
 {
-    $actor = null;
     if (isset($_SESSION['live_user_id'])) {
         $user = liveQuery($db, "SELECT * FROM users
                                WHERE user_id = ? AND access_status = 'approved'
                                  AND role IN ('admin', 'director', 'staff')", [$_SESSION['live_user_id']])->fetch();
         if ($user && ($_SESSION['live_credential'] ?? '') === hash('sha256', $user['password_hash'])) {
-            $actor = liveUser($user, true);
-        } else {
-            unset($_SESSION['live_user_id'], $_SESSION['live_credential']);
+            return $user;
         }
+        unset($_SESSION['live_user_id'], $_SESSION['live_credential']);
     }
+    return null;
+}
+
+function handleLivePortal(PDO $db, string $action, array $input): never
+{
+    $user = liveSessionUser($db);
+    $actor = $user ? liveUser($user, true) : null;
     $isAdmin = ($actor['role'] ?? null) === 'admin';
     if (in_array($action, ['save_staff', 'approve_staff', 'assign_all_bookings'], true) && !$isAdmin) {
         reply(['error' => 'Admin access required.'], 403);
     }
-    if (in_array($action, ['dashboard_data', 'update_booking', 'update_profile', 'change_password'], true) && !$actor) {
+    if (in_array($action, ['dashboard_data', 'update_booking', 'update_profile', 'change_password',
+        'booking_departures', 'booking_payments', 'record_payment', 'set_payment_due_date'], true) && !$actor) {
         reply(['error' => 'Sign in to access the workspace.'], 401);
     }
 
@@ -239,7 +334,7 @@ function handleLivePortal(PDO $db, string $action, array $input): never
             $user = liveQuery($db, "SELECT * FROM users WHERE email = ? AND role IN ('admin', 'director', 'staff')",
                 [strtolower(field($input, 'email'))])->fetch();
             $password = is_string($input['password'] ?? null) ? $input['password'] : '';
-            if (!$user || in_array($password, ['admin123', 'staff123'], true) || !password_verify($password, $user['password_hash'])) {
+            if (!checkPassword($password, $user['password_hash'] ?? null) || in_array($password, ['admin123', 'staff123'], true)) {
                 reply(['success' => false, 'message' => 'Invalid work email or password.'], 401);
             }
             if ($user['access_status'] !== 'approved') {
@@ -289,10 +384,19 @@ function handleLivePortal(PDO $db, string $action, array $input): never
         case 'dashboard_data':
             $users = $isAdmin ? liveQuery($db, "SELECT user_id, display_name, email, role, access_status, booking_access FROM users
                                                WHERE role = 'staff' ORDER BY display_name, user_id")->fetchAll() : [];
-            reply(['user' => $actor, 'bookings' => liveBookings($db, $actor), 'users' => array_map('liveUser', $users)]);
+            reply(['user' => $actor, 'bookings' => liveBookings($db, $actor), 'users' => array_map('liveUser', $users),
+                   'kpis' => $isAdmin ? directorKpis($db) : null]);
 
         case 'update_booking':
             updateLiveBooking($db, $actor, $input);
+
+        case 'booking_departures':
+            bookingDepartureChoices($db, $actor, $input);
+
+        case 'booking_payments':
+        case 'record_payment':
+        case 'set_payment_due_date':
+            handleBookingPayments($db, $actor, $action, $input);
 
         case 'assign_all_bookings':
             assignAllBookings($db, $actor, $input);

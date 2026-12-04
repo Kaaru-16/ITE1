@@ -4,14 +4,14 @@ if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;
 }
+require dirname(__DIR__, 2) . '/shared/passwords.php';
 
 $email = strtolower(trim($argv[1] ?? ''));
 $name = trim($argv[2] ?? '');
 $password = getenv('TEYVAT_ADMIN_PASSWORD');
 if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)
     || $name === '' || mb_strlen($name) > 120
-    || $password === false || mb_strlen($password) < 12 || strlen($password) > 72
-    || str_contains($password, "\0")) {
+    || $password === false || mb_strlen($password) < 12 || !bcryptSafe($password)) {
     fwrite(STDERR, "Usage: php enable-mysql.php ADMIN_EMAIL \"DIRECTOR NAME\"\n");
     fwrite(STDERR, "Set TEYVAT_ADMIN_PASSWORD to a password of at least 12 characters and at most 72 bytes.\n");
     exit(1);
@@ -29,14 +29,14 @@ try {
     $account = liveQuery($pdo, 'SELECT role, password_hash, access_status FROM users WHERE email = ?', [$email])->fetch();
     if ($account) {
         if (!in_array($account['role'], ['director', 'admin'], true) || $account['access_status'] !== 'approved'
-            || !password_verify($password, $account['password_hash'])) {
+            || !checkPassword($password, $account['password_hash'])) {
             fwrite(STDERR, "That email is already in use. Enter the correct Director credentials or use another email.\n");
             exit(1);
         }
     } else {
         liveQuery($pdo, "INSERT INTO users (display_name, email, password_hash, role, access_status)
                          VALUES (?, ?, ?, 'director', 'approved')",
-            [$name, $email, password_hash($password, PASSWORD_BCRYPT)]);
+            [$name, $email, hashPassword($password)]);
     }
 
     if (!in_array('profile_photo', $columns, true)) {

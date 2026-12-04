@@ -212,6 +212,7 @@
 #topNav .nav-left {
     flex-wrap: nowrap;
     gap: 22px;
+    text-decoration: none;
 }
 
 #topNav .brand-logo-img {
@@ -257,6 +258,10 @@
 #staffQueueView .kpi-label { margin-bottom: 5px; color: var(--text-primary); font-size: 14px; }
 #staffQueueView .kpi-value { font: 700 33px/1.2 var(--heading-font); }
 #staffQueueView .panel-card { overflow: hidden; padding: 0; }
+#staffQueueView .table-responsive {
+    max-block-size: clamp(15rem, calc(100dvh - 32rem), 34rem);
+    overflow: auto;
+}
 #staffQueueView .filter-bar { margin: 0; padding: 18px 24px; }
 #staffQueueView :is(.search-input, .filter-select) {
     height: 46px;
@@ -293,6 +298,13 @@
 #staffQueueView col:nth-child(7) { width: 15.53%; }
 #staffQueueView col:nth-child(8) { width: 9.63%; }
 #staffQueueView .data-table th { height: 40px; font-size: 14px; white-space: nowrap; }
+:is(#staffQueueView, #paymentFollowUps) .data-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #253344;
+}
+[data-theme="light"] :is(#staffQueueView, #paymentFollowUps) .data-table thead th { background: #e0e8f2; }
 #staffQueueView .data-table td { height: 57px; }
 #staffQueueView .data-table :is(td, th) { padding: 6px 10px 6px 0; border-color: var(--workspace-divider); overflow-wrap: anywhere; }
 #staffQueueView .data-table :is(td, th):first-child { padding-left: 24px; }
@@ -342,25 +354,46 @@
     font-size: calc(15 * var(--detail-unit));
     line-height: calc(18 * var(--detail-unit));
 }
-#bookingDetailView .detail-grid { grid-template-columns: minmax(0, 1fr) minmax(255px, min(32.5%, 424px)); gap: calc(24 * var(--detail-unit)); }
-#bookingDetailView .detail-left { display: grid; gap: calc(20 * var(--detail-unit)); }
+#bookingDetailView .detail-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: calc(20 * var(--detail-unit)); }
+#bookingDetailView :is(.detail-left, .detail-right) { display: grid; align-content: start; gap: calc(16 * var(--detail-unit)); }
 #bookingDetailView .panel-card {
     display: grid;
     align-content: start;
-    gap: calc(19 * var(--detail-unit));
-    padding: calc(24 * var(--detail-unit));
+    gap: calc(15 * var(--detail-unit));
+    padding: calc(20 * var(--detail-unit));
     border-radius: calc(20 * var(--detail-unit));
     box-shadow: 0 4px 12px #0a111d33;
 }
-#bookingDetailView .detail-left .panel-card:first-child { min-height: calc(285 * var(--detail-unit)); }
-#bookingDetailView .detail-left .panel-card + .panel-card { min-height: calc(143 * var(--detail-unit)); margin-top: 0; }
-#bookingDetailView .detail-right .panel-card {
-    gap: 16px;
-    padding: 20px;
-    border-radius: 16px;
+#bookingDetailView .detail-left .panel-card + .panel-card { margin-top: 0; }
+#bookingDetailView :is(#detailDeparture, #detailReturnDate)[hidden] { display: none; }
+#bookingPayments :is([data-payment-content], form) { display: grid; gap: 14px; }
+#bookingPayments [hidden], #bookingPayments [data-payment-message]:empty { display: none; }
+#bookingPayments [data-payment-history] { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+#bookingPayments [data-payment-history]:empty { display: none; }
+#bookingPayments [data-payment-history] li { border-top: 1px solid var(--workspace-divider); padding-top: 8px; }
+#bookingPayments button { justify-self: start; width: auto; }
+#bookingPayments :is(form, [data-payment-history]) {
+    border-top: 1px solid var(--workspace-divider);
+    padding-top: 12px;
+}
+#bookingPayments .payment-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    gap: 12px;
+}
+#bookingPayments [data-payment-due-form]:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
 }
 #bookingDetailView .card-heading { margin: 0; font-size: calc(25 * var(--detail-unit)); line-height: calc(32 * var(--detail-unit)); }
-#bookingDetailView .detail-right .card-heading { font-size: 22px; line-height: 1.25; }
+#reviewCapacity:empty { display: none; }
+#reviewDepartureField[hidden], #emptyPaymentFollowUps[hidden] { display: none; }
+#paymentFollowUps .table-responsive { max-block-size: min(58dvh, 28rem); }
+#paymentFollowUps .table-responsive[hidden] { display: none; }
+#paymentFollowUps .data-table { min-width: 36rem; }
+#paymentFollowUps .data-table :is(th, td) { padding: 9px 8px; overflow-wrap: anywhere; }
+#paymentFollowUps td:nth-child(3) { white-space: nowrap; }
 #bookingDetailView .info-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 #bookingDetailView .info-grid-2 { grid-template-columns: minmax(0, 7fr) minmax(0, 3fr); }
 #bookingDetailView :is(.info-grid-2, .info-grid-3) { gap: calc(16 * var(--detail-unit)); }
@@ -382,6 +415,8 @@
     font-weight: 400;
 }
 #bookingDetailView .form-control:focus { border-color: var(--detail-control-border); }
+#bookingDetailView input.form-control { background-image: none; padding-right: 14px; min-width: 0; }
+[data-theme="dark"] #bookingDetailView input[type="date"] { color-scheme: dark; }
 #bookingDetailView .form-control option { color: var(--text-primary); }
 #bookingDetailView .btn-gold-full { min-height: 42px; padding: 0 12px; margin: 0; font-size: 14px; font-weight: 700; }
 #assignAllBookingsBtn { min-height: 36px; }
@@ -414,8 +449,13 @@
     #staffQueueView .filter-select { flex: 1 1 9rem; }
     #bookingDetailView .panel-card { padding: 18px; }
     #bookingDetailView .info-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    #bookingDetailView .info-grid-3 { grid-template-columns: 1fr; }
+    #bookingDetailView .info-grid-3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr)); }
     #bookingDetailView .page-title { font-size: 30px; line-height: 1.2; }
+}
+
+@media (max-width: 420px) {
+    #bookingPayments .payment-fields { grid-template-columns: minmax(0, 1fr); }
+    #bookingPayments [data-payment-due-form]:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
 }
 
 .workspace-sidebar {
@@ -507,6 +547,7 @@
     font: inherit;
     font-size: 13px;
     text-align: start;
+    text-decoration: none;
     cursor: pointer;
 }
 

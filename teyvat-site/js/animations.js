@@ -23,7 +23,7 @@
 
     if ("IntersectionObserver" in window) {
         const selector = [
-            ".guild-nav > a", ".guild-nav summary", heroItems,
+            ".guild-nav > a", ".guild-nav summary", ".account-link", heroItems,
             ".section-head", ".card", ".card-note", ".guild-story h2", ".story-panel",
             ".guild-founder", ".faq-intro", ".faq-item", ".journey-gallery h2",
             ".journey-places figure", ".journey-day", ".package-inclusions",

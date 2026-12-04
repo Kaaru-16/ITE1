@@ -26,7 +26,7 @@
     .discovery-copy h1 span { font-size: 6.7708vw; line-height: .859; }
     .discovery-copy p { position: absolute; top: 22.96875vw; left: 2.34375vw; width: 41.40625vw; margin: 0; font-size: 1.6667vw; line-height: .987; }
     .hero-line-break { display: initial; }
-    .journey-button {
+    .discovery-copy .journey-button {
         width: 24.79vw;
         height: 6.0417vw;
         min-height: 0;

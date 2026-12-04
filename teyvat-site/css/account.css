@@ -1,0 +1,160 @@
+/* Traveler page layout only (sign in, My Bookings, booking detail, Tour departures, Account Settings). Fonts, colours, cards, form fields and buttons
+   come from the public site stylesheets (company.css, company-media.css, inquiry.css). */
+.account-page {
+    --inquiry-accent: #ffd054;
+    --inquiry-border: #fff3;
+    --inquiry-muted: #cecece;
+    --inquiry-error: #ff9c9c;
+    --inquiry-surface: #ffffff14;
+    /* Page colours (sign-in pages keep the booking card's; traveler pages below take the Guild Portal's). */
+    --surface: #303233f5;
+    --control: #3c3e3f;
+    --line: #fff3;
+    --text: #fff;
+    --muted: #cecece;
+    --gold: #ffd054;
+    --accent: #ffd054;
+    --stripe: #ffffff0a;
+}
+/* Signed-in traveler pages (body.traveler-page, includes/page.php): the Guild Portal's Mondstadt background and colours, dark
+   or light (js/theme.js sets html[data-theme]; the account menu's Appearance switch changes it). Cards, fields, the departure
+   list and the menu read these; --gold stays the button colour and --accent is gold text that stays readable in light. */
+.traveler-page {
+    --surface: #172231f5;
+    --control: #2a333e;
+    --line: #ffffff17;
+    --text: #f3f4f6;
+    --muted: #c3cdd9;
+    --tint: #20202085;
+    --scheme: dark;
+    color-scheme: var(--scheme);
+}
+[data-theme="light"] .traveler-page {
+    --surface: #f8fafdf5;
+    --control: #f1f5f9;
+    --line: #0f172a1f;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #8a5a00;
+    --stripe: #0f172a08;
+    --tint: transparent;
+    --scheme: light;
+    --inquiry-error: #b42318;
+}
+.traveler-page, .traveler-page .inquiry-dialog {
+    --inquiry-accent: var(--accent);
+    --inquiry-border: var(--line);
+    --inquiry-muted: var(--muted);
+    --inquiry-surface: var(--control);
+}
+.account-world {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr); /* long emails and tables must not widen the page */
+    gap: 2vw;
+    min-height: 100vh;
+    padding: 10.78125vw 6.7708% 6vw;
+    background: url("../image/hero-background.png") center top / cover no-repeat;
+}
+.traveler-page .account-world { background: linear-gradient(var(--tint), var(--tint)), url("../../shared/image/mondstadt-background.png") center / cover fixed; color: var(--text); }
+.account-world .section-head h1 { font-size: 4.1667vw; line-height: .9; text-shadow: 0 2px 4px #0006; }
+.account-world .section-head .eyebrow { text-shadow: 0 2px 4px #0006; }
+/* A line under the heading (account pages' price note, the Tour departures intro). */
+.account-intro, .account-world .departure-intro { margin: 1vw 0 0; color: #fff; font: 500 clamp(14px, 1.0417vw, 20px)/1.4 var(--body-copy); text-shadow: 0 1px 2px #000b, 0 2px 10px #000c; }
+.account-world .departure-intro { margin-top: -1vw; }
+.traveler-page :is(.section-head :is(h1, .eyebrow), .account-intro, .departure-intro) { color: var(--text); }
+[data-theme="light"] .traveler-page :is(.section-head :is(h1, .eyebrow), .account-intro, .departure-intro) { text-shadow: 0 1px 1px #fff; }
+
+/* The booking-inquiry dialog look, used as a page card. */
+.account-card.inquiry-dialog { width: 100%; max-height: none; overflow: visible; }
+/* On traveler pages the cards (and the booking dialog) take the Guild Portal card look. */
+.traveler-page .inquiry-dialog { border-color: var(--line); background: var(--surface); color: var(--text); box-shadow: 0 12px 34px #0003; }
+.traveler-page :is(.inquiry-close, .inquiry-code-list) { background: var(--surface); }
+.traveler-page .inquiry-dialog :is(.inquiry-secondary, .inquiry-options button, .inquiry-review) { border-color: var(--line); }
+.traveler-page .inquiry-review dt, .traveler-page .inquiry-fields ::placeholder { color: var(--muted); }
+.traveler-page .inquiry-fields :is(input, textarea) { color-scheme: var(--scheme); }
+.traveler-page .inquiry-dialog .inquiry-primary { background: var(--gold); }
+/* Inputs take their size, padding and border from inquiry.css (so the phone picker keeps room for its flag). */
+.account-card select { min-height: 48px; padding: 11px 16px; border: 1px solid var(--inquiry-border); border-radius: 12px; }
+.account-card :is(select, .inquiry-fields :is(input, textarea)), .inquiry-payment-method select { background: var(--control); color: var(--text); font: inherit; }
+.account-card .inquiry-fields input[readonly] { background: transparent; color: var(--inquiry-muted); }
+.account-card .inquiry-fields .wide, .account-card .inquiry-actions { grid-column: 1 / -1; }
+.account-card a:not(.inquiry-primary) { color: var(--inquiry-accent); }
+.account-card .inquiry-primary { display: inline-grid; place-items: center; text-decoration: none; }
+.account-card .inquiry-summary-row strong { overflow-wrap: anywhere; }
+.account-narrow { max-width: 560px; justify-self: center; }
+.account-narrow .inquiry-fields { grid-template-columns: 1fr; }
+
+/* Sign-in pages: only the card centred on the background, like the Guild Portal sign-in. */
+.account-world.account-auth { align-content: center; justify-items: center; padding-top: 6vw; }
+.account-auth .account-flash { justify-self: center; }
+/* Logo at the top left, sized and placed like the Guild Portal bar; it links back to the site. */
+.auth-home { position: absolute; top: 15px; left: clamp(18px, 3.888889vw, 56px); z-index: 2; }
+.auth-home img { display: block; width: 76px; height: 51px; object-fit: contain; filter: drop-shadow(0 1px 5px #08111ca1); }
+@media (max-width: 700px) { .auth-home img { width: 55px; height: auto; } }
+/* Traveler pages have no site navigation or footer: the logo is at the top left, and the account icon or Sign in link at the top right. */
+.account-bar :is(.account-link, .traveler-menu) { position: absolute; top: 15px; right: clamp(18px, 3.888889vw, 56px); z-index: 2; margin: 0; }
+.account-bar .traveler-box.expanded { right: -4px; translate: none; }
+.password-field { position: relative; display: block; }
+.account-card .password-field input { padding-right: 52px; }
+.password-toggle { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: 48px; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.password-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.password-toggle:hover { color: var(--inquiry-accent); }
+.password-toggle:focus-visible { outline: 2px solid var(--inquiry-accent); outline-offset: -4px; border-radius: 9px; }
+.password-field:has(input[type="password"]) .eye-slash { display: none; }
+.account-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 2vw; align-items: start; }
+
+.account-flash { justify-self: start; }
+/* Flash messages and back links sit on the photo background, so they get the card colour for contrast. */
+.account-flash, .account-world a.inquiry-status { display: inline-block; background: var(--surface); }
+
+/* Tables and figures inside cards. */
+.account-table { width: 100%; border-collapse: collapse; }
+.account-table :is(th, td) { padding: 12px 10px; border-bottom: 1px solid var(--inquiry-border); text-align: left; vertical-align: top; }
+.account-table thead th { color: var(--inquiry-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; }
+.account-table .num { text-align: right; white-space: nowrap; }
+.account-scroll { overflow-x: auto; }
+.account-countdown { font: 700 clamp(24px, 2.6vw, 40px)/1.2 Lora, Georgia, serif; color: var(--inquiry-accent); }
+.account-countdown.overdue, .overdue { color: var(--inquiry-error); }
+
+/* Tour departures (shared/departure-content.php): the shared list in the card look, on the page background. */
+.account-world .departure-panel {
+    margin: 0;
+    padding: clamp(20px, 2.2vw, 40px);
+    border-radius: 39px;
+    color: var(--text);
+    font: 400 14px/1.5 Inter, Arial, sans-serif;
+    box-shadow: 0 12px 34px #0003;
+}
+.account-world .departure-panel :is(input:not([type=checkbox]), select) { min-height: 48px; padding: 11px 16px; border-radius: 12px; }
+.account-world .departure-filters label { font-weight: 600; }
+.account-world .departure-form-actions label { font-weight: 400; }
+.account-world .departure-filters input[type=checkbox] { accent-color: var(--gold); }
+.account-world .departure-results td a:not([class]) { color: var(--accent); }
+.account-world .departure-results h2 { margin: 0 0 14px; font: 700 clamp(24px, 2vw, 36px)/1.2 Lora, Georgia, serif; }
+.account-world .departure-results tbody tr:nth-child(even) { background: var(--stripe); }
+.account-world .departure-results thead { color: var(--muted); font-size: 12px; text-transform: uppercase; }
+.account-world :is(.departure-button, .departure-quiet, .departure-nations a) { min-height: 42px; padding: 8px 18px; font: 600 14px/1.3 Inter, Arial, sans-serif; }
+.account-world .departure-button:hover { background: #ffe092; }
+.account-world .departure-button[hidden] { display: none; }
+/* Nation filters sit on the photo, so they get the navigation's glass pill look. */
+.account-world .departure-nations { margin: 0; }
+.account-world .departure-nations a { border-color: #fff7dc66; background: #747c70a6; backdrop-filter: blur(16px); text-shadow: 0 2px 4px #0006; }
+.account-world .departure-nations a:hover { color: #ffeeab; }
+.account-world .departure-nations a[aria-current] { border-color: var(--gold); background: var(--surface); color: var(--accent); }
+.account-world .departure-notice { justify-self: start; margin: 0; padding: 8px 14px; border: 1px solid #ffd05499; border-left-width: 3px; border-radius: 20px; background: var(--surface); color: var(--accent); font-weight: 600; }
+
+@media (max-width: 1100px) {
+    .account-world { gap: 22px; padding: 115px 5% 40px; }
+    .account-world.account-auth { padding-top: 96px; }
+    .auth-home { left: 18px; }
+    .auth-home img { width: 55px; height: 55px; }
+    .account-world .section-head h1 { font-size: 34px; }
+    .account-world .departure-panel { border-radius: 24px; }
+    .account-world .departure-intro { margin-top: -12px; }
+}
+
+/* Sign-up email: the input and its Send code / Confirm button share one row, like the phone field's code and number. */
+.account-inline { display: flex; gap: 8px; }
+.account-card .account-inline button { flex: none; min-height: 48px; padding: 8px 18px; border-radius: 24px; font: 600 14px/1.3 Inter, Arial, sans-serif; white-space: nowrap; }
+.account-card .inquiry-field[hidden] { display: none; }
+.account-verified { color: var(--inquiry-accent); }

@@ -1,12 +1,17 @@
 <?php
-session_start();
+require_once dirname(__DIR__, 2) . '/shared/session.php';
+require_once dirname(__DIR__, 2) . '/shared/passwords.php';
 header('Cache-Control: no-store');
 header('Content-Type: application/json');
+if (!startTeyvatSession(TEYVAT_GUILD_SESSION)) {
+    reply(['error' => 'Guild Portal sessions are temporarily unavailable.'], 503);
+}
 
 $action = field($_GET, 'action');
 $input = json_decode(file_get_contents('php://input'), true);
 $input = is_array($input) ? $input : [];
-if (in_array($action, ['login', 'signup', 'logout', 'update_booking', 'assign_all_bookings', 'save_staff', 'approve_staff', 'update_profile', 'change_password'], true)) {
+if (in_array($action, ['login', 'signup', 'logout', 'update_booking', 'assign_all_bookings', 'save_staff', 'approve_staff',
+    'update_profile', 'change_password', 'booking_departures', 'booking_payments', 'record_payment', 'set_payment_due_date'], true)) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         header('Allow: POST');
         reply(['error' => 'Use POST to make this change.'], 405);
@@ -74,19 +79,19 @@ function changedPasswordHash(array $input, string $existingHash): string
 {
     $current = $input['current_password'] ?? null;
     $next = $input['new_password'] ?? null;
-    if (!is_string($current) || !password_verify($current, $existingHash)) {
+    if (!is_string($current) || !checkPassword($current, $existingHash)) {
         reply(['error' => 'Current password is incorrect.'], 422);
     }
-    if (!is_string($next) || mb_strlen($next) < 8 || strlen($next) > 72 || str_contains($next, "\0")) {
+    if (!is_string($next) || mb_strlen($next) < 8 || !bcryptSafe($next)) {
         reply(['error' => 'Use at least 8 characters and at most 72 bytes.'], 422);
     }
     if ($next !== ($input['confirm_password'] ?? null)) {
         reply(['error' => 'The new passwords do not match.'], 422);
     }
-    if (in_array($next, ['admin123', 'staff123'], true) || password_verify($next, $existingHash)) {
+    if (in_array($next, ['admin123', 'staff123'], true) || checkPassword($next, $existingHash)) {
         reply(['error' => 'Choose a different password.'], 422);
     }
-    return password_hash($next, PASSWORD_BCRYPT);
+    return hashPassword($next);
 }
 
 function staffError(array $input, bool $passwordRequired): ?string
@@ -98,7 +103,7 @@ function staffError(array $input, bool $passwordRequired): ?string
         || strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         return 'Enter a valid staff name and work email.';
     }
-    if (($passwordRequired || $password !== '') && (mb_strlen($password) < 8 || strlen($password) > 72 || str_contains($password, "\0"))) {
+    if (($passwordRequired || $password !== '') && (mb_strlen($password) < 8 || !bcryptSafe($password))) {
         return 'Use a password of at least 8 characters and at most 72 bytes.';
     }
     return null;

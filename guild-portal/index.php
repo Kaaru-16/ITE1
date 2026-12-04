@@ -1,20 +1,14 @@
 <?php
-session_start();
+require_once dirname(__DIR__) . '/shared/session.php';
+if (!startTeyvatSession(TEYVAT_GUILD_SESSION)) {
+    http_response_code(503);
+    exit('Guild Portal sessions are temporarily unavailable.');
+}
 header('Cache-Control: no-store');
 $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
-
-function passwordVisibilityButton(string $inputId): void
-{
-    ?>
-    <button class="password-toggle" type="button" aria-controls="<?= htmlspecialchars($inputId, ENT_QUOTES) ?>" aria-label="Show password" title="Show password">
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-            <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/>
-            <circle cx="12" cy="12" r="2.5"/>
-            <path class="eye-slash" d="m4 4 16 16"/>
-        </svg>
-    </button>
-    <?php
-}
+$resumeWorkspace = isset($_SESSION['live_user_id'], $_SESSION['live_credential']);
+$authVisibility = $resumeWorkspace ? ' hidden' : '';
+require_once dirname(__DIR__) . '/shared/passwords.php';
 ?>
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -23,79 +17,30 @@ function passwordVisibilityButton(string $inputId): void
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="<?= htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8') ?>">
     <title>Teyvat Travel Services — Guild Portal</title>
-    <link rel="stylesheet" href="css/portal.css?v=<?= filemtime(__DIR__ . '/css/portal.css') ?>">
-    <link rel="stylesheet" href="css/portal-layout.css?v=<?= filemtime(__DIR__ . '/css/portal-layout.css') ?>">
+    <link rel="icon" href="../teyvat-site/image/site-icon.png" type="image/png">
+    <?php require __DIR__ . '/includes/portal-styles.php'; ?>
+    <link rel="stylesheet" href="../shared/css/departures.css?v=<?= filemtime(dirname(__DIR__) . '/shared/css/departures.css') ?>">
+    <link rel="stylesheet" href="css/departures.css?v=<?= filemtime(__DIR__ . '/css/departures.css') ?>">
 </head>
-<body class="auth-mode">
+<body class="<?= $resumeWorkspace ? 'workspace-mode' : 'auth-mode' ?>">
 
     <!-- Background Layers -->
     <div class="bg-layer auth-bg"></div>
     <div class="bg-layer app-bg"></div>
     <div class="bg-overlay"></div>
 
-    <!-- Top Navigation Bar (Hidden on Auth Screens) -->
-    <header id="topNav" class="top-nav hidden">
-        <div class="nav-left">
-            <div class="brand-logo">
-                <img src="../shared/image/home-imgLogo12.png" alt="Teyvat Travel Services Logo" class="brand-logo-img">
-            </div>
-            <span class="nav-divider"></span>
-            <span class="portal-label">Guild Portal</span>
-        </div>
-
-    </header>
-
-    <aside id="workspaceSidebar" class="workspace-sidebar hidden" aria-label="Guild Portal navigation">
-        <button id="workspaceAccount" class="sidebar-trigger" type="button" aria-label="Open workspace menu" aria-expanded="false" aria-controls="workspaceMenu">
-            <span id="workspaceAvatar" class="avatar-circle" aria-hidden="true"></span>
-        </button>
-        <div id="workspaceMenu" class="sidebar-menu hidden">
-            <div class="sidebar-identity">
-                <strong id="workspaceUserName"></strong>
-                <span id="workspaceUserRole"></span>
-            </div>
-            <nav class="sidebar-links" aria-label="Workspace">
-                <button class="sidebar-link" type="button" data-workspace-view="staffQueueView">
-                    <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 4h4m-4 3h7"/></svg>
-                    Booking Queue
-                </button>
-                <button class="sidebar-link hidden" type="button" data-workspace-view="adminDashboardView" data-admin-only>
-                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v16h16M8 16v-4m4 4V8m4 8v-6m4 6V5"/></svg>
-                    Admin Overview
-                </button>
-                <button class="sidebar-link hidden" type="button" data-workspace-view="staffManagementView" data-admin-only>
-                    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m3-15a3 3 0 0 1 0 6m3 9v-2a4 4 0 0 0-3-4"/></svg>
-                    Staff Management
-                </button>
-                <button class="sidebar-link" type="button" data-workspace-view="profileView">
-                    <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>
-                    Account Settings
-                </button>
-            </nav>
-            <div class="sidebar-footer">
-                <span>Appearance</span>
-                <button id="themeToggleNav" class="theme-switch" type="button" aria-label="Switch color theme">
-                    <span class="sun-icon"><img src="image/portal-sun.svg" alt=""></span>
-                    <span class="moon-icon"><img src="image/portal-moon.svg" alt=""></span>
-                </button>
-                <button id="workspaceSignOutBtn" class="sidebar-link" type="button">
-                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M11 4H5v16h6m-2-8h12m-4-4 4 4-4 4"/></svg>
-                    Sign out
-                </button>
-            </div>
-        </div>
-    </aside>
+    <?php require __DIR__ . '/includes/workspace-chrome.php'; ?>
 
     <!-- Floating Theme Toggle for Auth Screens -->
-    <div id="authThemeWrap" class="auth-theme-wrap">
+    <div id="authThemeWrap" class="auth-theme-wrap<?= $authVisibility ?>">
         <button id="themeToggleAuth" class="theme-switch" type="button" title="Toggle Theme">
-            <span class="sun-icon"><img src="image/portal-sun.svg" alt="Light mode"></span>
-            <span class="moon-icon"><img src="image/portal-moon.svg" alt="Dark mode"></span>
+            <span class="sun-icon"><img src="../shared/image/portal-sun.svg" alt="Light mode"></span>
+            <span class="moon-icon"><img src="../shared/image/portal-moon.svg" alt="Dark mode"></span>
         </button>
     </div>
 
     <!-- AUTHENTICATION VIEWS (Centered Card) -->
-    <main id="authContainer" class="auth-container">
+    <main id="authContainer" class="auth-container<?= $authVisibility ?>">
         <!-- Login Card -->
         <section id="loginView" class="auth-card">
             <h1 class="auth-heading">Guild <span>Portal</span></h1>
@@ -111,7 +56,7 @@ function passwordVisibilityButton(string $inputId): void
                     <label for="loginPassword">Password</label>
                     <div class="password-field">
                         <input type="password" id="loginPassword" autocomplete="current-password" placeholder="Enter your password" aria-describedby="loginPasswordError loginAlert" required>
-                        <?php passwordVisibilityButton('loginPassword'); ?>
+                        <?= passwordVisibilityButton('loginPassword') ?>
                     </div>
                     <p id="loginPasswordError" class="auth-field-error" role="status"></p>
                     <p id="loginAlert" class="auth-field-error" role="alert"></p>
@@ -140,7 +85,7 @@ function passwordVisibilityButton(string $inputId): void
                     <label for="signupPassword">Password</label>
                     <div class="password-field">
                         <input type="password" id="signupPassword" autocomplete="new-password" minlength="8" placeholder="Create a password" aria-describedby="signupPasswordError signupAlert" required>
-                        <?php passwordVisibilityButton('signupPassword'); ?>
+                        <?= passwordVisibilityButton('signupPassword') ?>
                     </div>
                     <p id="signupPasswordError" class="auth-field-error" role="status"></p>
                     <p id="signupAlert" class="auth-field-error" role="status"></p>
@@ -199,7 +144,7 @@ function passwordVisibilityButton(string $inputId): void
             <!-- Filter Bar & Table Panel -->
             <div class="panel-card">
                 <div class="filter-bar">
-                    <input type="text" id="searchInput" class="search-input" aria-label="Search by reference or traveler" placeholder="Search by reference or traveler">
+                    <input type="text" id="searchInput" class="search-input" aria-label="Search by reference, invoice, traveler or email" placeholder="Search by reference, invoice, traveler or email">
                     <select id="nationFilter" class="filter-select" aria-label="Filter by nation">
                         <option value="">All nations</option>
                         <option value="Mondstadt">Mondstadt</option>
@@ -266,6 +211,7 @@ function passwordVisibilityButton(string $inputId): void
                             <div>
                                 <span class="field-label">Preferred travel date</span>
                                 <p id="detailDate" class="field-value">-</p>
+                                <p id="detailReturnDate" class="field-label" hidden></p>
                             </div>
                             <div>
                                 <span class="field-label">Travelers</span>
@@ -287,6 +233,10 @@ function passwordVisibilityButton(string $inputId): void
                             <span class="field-label">Special requests</span>
                             <p id="detailRequests" class="field-value">-</p>
                         </div>
+                        <div id="detailDeparture" class="info-grid-2 mt-20" hidden>
+                            <div><span class="field-label">Tour code</span><p id="detailDepartureCode" class="field-value"></p></div>
+                            <div><span class="field-label">Down payment per traveler</span><p id="detailDownpayment" class="field-value"></p></div>
+                        </div>
                     </div>
 
                     <div class="panel-card mt-20">
@@ -306,12 +256,14 @@ function passwordVisibilityButton(string $inputId): void
                             </div>
                         </div>
                     </div>
-                </div>
-
-                <!-- Staff Review & Assignment Sidebar -->
-                <div class="detail-right">
+                    <!-- Staff Review & Assignment -->
                     <div class="panel-card">
                         <h3 class="card-heading">Staff review</h3>
+                        <div class="form-group" id="reviewDepartureField" hidden>
+                            <label for="reviewDeparture">Scheduled departure</label>
+                            <select id="reviewDeparture" class="form-control" aria-describedby="reviewCapacity"></select>
+                        </div>
+                        <p id="reviewCapacity" class="field-label" role="status"></p>
                         <div class="form-group">
                             <label for="detailStatusSelect">Status</label>
                             <select id="detailStatusSelect" class="form-control">
@@ -330,6 +282,9 @@ function passwordVisibilityButton(string $inputId): void
                         <div id="saveToast" class="save-toast hidden" role="status"></div>
                     </div>
                 </div>
+                <div class="detail-right">
+                    <?php require __DIR__ . '/includes/booking-payments.php'; ?>
+                </div>
             </div>
         </section>
 
@@ -340,10 +295,32 @@ function passwordVisibilityButton(string $inputId): void
                     <h1 class="page-title">Admin overview</h1>
                     <p class="page-subtitle">Review confirmed bookings and totals.</p>
                 </div>
-                <div class="month-controls">
-                    <button id="prevMonthBtn" class="btn-ghost-sm" type="button">◀ Prev</button>
-                    <span id="currentMonthLabel" class="month-title">January 2027</span>
-                    <button id="nextMonthBtn" class="btn-ghost-sm" type="button">Next ▶</button>
+            </div>
+
+            <div class="kpi-grid director-kpis" aria-label="Director key metrics">
+                <div class="kpi-card">
+                    <span class="kpi-label">Total bookings</span>
+                    <div id="kpiTotalBookings" class="kpi-value">0</div>
+                    <small id="kpiPassengers" class="kpi-sub">0 passengers recorded</small>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label"><i class="dot dot-pending"></i> Pending / In review</span>
+                    <div id="kpiPendingReview" class="kpi-value text-gold">0</div>
+                    <small id="kpiPendingSplit" class="kpi-sub">0 pending · 0 in review</small>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label"><i class="dot dot-confirmed"></i> Confirmed bookings</span>
+                    <div id="kpiConfirmedTotal" class="kpi-value text-green">0</div>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Active packages</span>
+                    <div id="kpiActivePackages" class="kpi-value text-blue">0</div>
+                    <small id="kpiOpenDepartures" class="kpi-sub">0 open departures</small>
+                </div>
+                <div class="kpi-card">
+                    <span class="kpi-label">Total revenue (collected)</span>
+                    <div id="kpiRevenue" class="kpi-value text-gold">PHP 0</div>
+                    <small id="kpiRevenueBooked" class="kpi-sub">PHP 0 booked from confirmed</small>
                 </div>
             </div>
 
@@ -366,27 +343,30 @@ function passwordVisibilityButton(string $inputId): void
                 </div>
             </div>
 
-            <!-- Calendar Breakdown + Weekly Summary -->
             <div class="admin-main-grid">
-                <div class="panel-card">
+                <section id="bookingCalendar" class="panel-card" aria-labelledby="bookingCalendarHeading" aria-describedby="bookingCalendarHint" tabindex="0">
                     <div class="calendar-header-row">
-                        <h2 class="card-heading">Confirmed booking calendar</h2>
-                        <span class="calendar-hint">Select a day to see its total.</span>
+                        <h2 id="bookingCalendarHeading" class="card-heading">Confirmed booking calendar</h2>
+                        <p id="currentMonthLabel" class="month-title" role="status"></p>
                     </div>
+                    <p id="bookingCalendarHint" class="calendar-hint">Scroll, swipe sideways, or use Page Up / Page Down to change months. Select a day to see its total.</p>
                     <div class="calendar-weekdays">
                         <div>Sun</div><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div>
                     </div>
                     <div id="calendarGrid" class="calendar-grid"></div>
-                </div>
+                </section>
 
-                <div class="admin-side-col">
-                    <!-- Weekly Breakdown Card -->
-                    <div class="panel-card">
-                        <h2 class="card-heading">Seven-day periods</h2>
-                        <div id="weeklyBreakdownList" class="weekly-list"></div>
+                <section class="panel-card" id="paymentFollowUps" aria-labelledby="paymentFollowUpHeading">
+                    <h2 class="card-heading" id="paymentFollowUpHeading" tabindex="-1">Outstanding payment follow-ups</h2>
+                    <p id="emptyPaymentFollowUps" class="field-label" hidden>No outstanding balances.</p>
+                    <div class="table-responsive" role="region" aria-label="Outstanding payments" tabindex="0">
+                        <table class="data-table">
+                            <thead><tr><th scope="col">Booking</th><th scope="col">Traveler</th><th scope="col">Balance</th>
+                                <th scope="col">Payment status</th><th scope="col">Due date</th><th scope="col">Traveler preference</th></tr></thead>
+                            <tbody id="paymentFollowUpRows"></tbody>
+                        </table>
                     </div>
-
-                </div>
+                </section>
             </div>
         </section>
 
@@ -428,6 +408,21 @@ function passwordVisibilityButton(string $inputId): void
                     </div>
                 </form>
             </dialog>
+        </section>
+
+        <section id="departureInventoryView" class="workspace-section booking-font departure-workspace hidden" aria-label="Departure inventory">
+            <div class="section-header"><h1 class="page-title">Departure inventory</h1></div>
+            <p class="departure-panel" role="status" data-fragment-loading>Loading departures…</p>
+        </section>
+
+        <section id="packageInventoryView" class="workspace-section booking-font departure-workspace hidden" aria-label="Tour packages">
+            <div class="section-header"><h1 class="page-title">Tour packages</h1></div>
+            <p class="departure-panel" role="status" data-fragment-loading>Loading packages…</p>
+        </section>
+
+        <section id="passengerRecordsView" class="workspace-section booking-font departure-workspace hidden" aria-label="Passenger records">
+            <div class="section-header"><h1 class="page-title">Passenger records</h1></div>
+            <p class="departure-panel" role="status" data-fragment-loading>Loading passengers…</p>
         </section>
 
         <section id="profileView" class="workspace-section booking-font hidden" aria-labelledby="profileHeading">
@@ -483,21 +478,21 @@ function passwordVisibilityButton(string $inputId): void
                             <label for="currentPassword">Current password</label>
                             <div class="password-field">
                                 <input id="currentPassword" type="password" autocomplete="current-password" required>
-                                <?php passwordVisibilityButton('currentPassword'); ?>
+                                <?= passwordVisibilityButton('currentPassword') ?>
                             </div>
                         </div>
                         <div class="form-group">
                             <label for="newPassword">New password</label>
                             <div class="password-field">
                                 <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
-                                <?php passwordVisibilityButton('newPassword'); ?>
+                                <?= passwordVisibilityButton('newPassword') ?>
                             </div>
                         </div>
                         <div class="form-group">
                             <label for="confirmPassword">Confirm new password</label>
                             <div class="password-field">
                                 <input id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required>
-                                <?php passwordVisibilityButton('confirmPassword'); ?>
+                                <?= passwordVisibilityButton('confirmPassword') ?>
                             </div>
                         </div>
                         <div class="profile-actions">

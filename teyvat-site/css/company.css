@@ -1,4 +1,4 @@
-@import url("shared.css?v=2");
+@import url("shared.css?v=5");
 
 :root { --gold: #ffeeab; }
 
@@ -58,6 +58,7 @@ h1, h2, h3 { line-height: 1.15; font-family: var(--display); font-weight: 700; l
     text-shadow: none;
 }
 .journey-button:hover { background: #fff0bf; }
+
 .companion { position: absolute; width: 43vw; right: -.9vw; top: -5.1vw; pointer-events: none; }
 .companion img { width: 100%; height: auto; }
 .landing-page .section-head { margin-bottom: 1.6vw; }

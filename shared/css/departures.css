@@ -1,0 +1,88 @@
+/* Departure list shared by the Guild Portal (guild-portal/css/departures.css) and the public site (teyvat-site/css/account.css),
+   which set the --surface, --control, --line, --text, --muted and --gold colours. */
+.departure-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; margin-bottom: 1rem; }
+.departure-filters, .departure-editor > form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    gap: .85rem;
+    align-items: end;
+}
+.departure-search { grid-column: span 2; }
+.departure-filters label, .departure-editor label { display: grid; gap: .3rem; min-width: 0; }
+.departure-filters :is(input:not([type=checkbox]), select), .departure-editor :is(input:not([type=checkbox]), select) {
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    min-height: 2.6rem;
+    color: var(--text);
+    color-scheme: dark;
+    background: var(--control);
+    border: 1px solid var(--line);
+    border-radius: .55rem;
+    padding: .55rem .65rem;
+    font: inherit;
+}
+.departure-filters input::placeholder { color: var(--muted); }
+.departure-form-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.departure-form-actions label { display: inline-flex; align-items: center; margin-right: .45rem; }
+.departure-button, .departure-quiet, .departure-nations a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    padding: .45rem .85rem;
+    min-height: 2.4rem;
+    box-sizing: border-box;
+    font: 600 .9rem/1.15 system-ui, sans-serif;
+    text-decoration: none;
+    cursor: pointer;
+}
+.departure-button { color: #161e29; background: var(--gold); }
+.departure-button:hover { background: #ffe2a0; }
+.departure-quiet, .departure-nations a { color: var(--text); background: var(--control); border-color: var(--line); }
+.departure-nations a[aria-current] { border-color: var(--gold); color: var(--gold); }
+.departure-nations { display: flex; flex-wrap: wrap; gap: .45rem; margin: 0 0 1rem; }
+.departure-notice { background: #2f3b49; padding: .7rem .9rem; border-left: 3px solid var(--gold); }
+.departure-table-scroll { overflow-x: auto; }
+.departure-results table { width: 100%; min-width: 54rem; border-collapse: collapse; text-align: left; }
+.departure-results :is(th, td) { border-bottom: 1px solid var(--line); padding: .75rem .65rem; vertical-align: top; }
+.departure-results thead { background: var(--control); font-size: .9rem; }
+.departure-results tbody tr:nth-child(even) { background: #202f42; }
+.departure-results small { display: block; color: var(--muted); }
+.departure-results td a:not([class]) { color: #a9d1ff; overflow-wrap: anywhere; }
+.departure-seats { display: inline-block; min-width: max-content; background: #24473d; color: #d3f8e9; border-radius: 999px; padding: .17rem .55rem; }
+.departure-seats[data-available=no] { background: #503525; color: #ffe1c7; }
+.departure-muted, .departure-empty { color: var(--muted); }
+/* Row actions stay on one line; a Delete button sits in its own form. */
+.departure-row-action { white-space: nowrap; }
+.departure-row-action form { display: inline-block; margin: 0; }
+@media (max-width: 36rem) { .departure-search { grid-column: 1 / -1; } }
+
+@media (max-width: 60rem) {
+    .departure-table-scroll { overflow: visible; }
+    .departure-results :is(table, tbody) { display: block; min-width: 0; }
+    .departure-results thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .departure-results tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .75rem 1rem;
+        border-top: 1px solid var(--line);
+        padding: .85rem .65rem;
+    }
+    .departure-results tbody :is(th, td) { padding: 0; border: 0; overflow-wrap: anywhere; }
+    .departure-results tbody th { grid-column: 1 / -1; grid-row: 1; }
+    .departure-results [data-label]::before {
+        content: attr(data-label);
+        display: block;
+        color: var(--muted);
+        font-size: .8rem;
+    }
+    .departure-row-action { grid-column: 1 / -1; }
+}
