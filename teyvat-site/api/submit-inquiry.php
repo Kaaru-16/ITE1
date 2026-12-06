@@ -1,6 +1,5 @@
 <?php
-// Booking submission from the public site's booking dialog (signed-in travelers only).
-// Saves the booking on the traveler's own customer row, with its invoice number, add-ons and total, in one transaction.
+// Saves a booking from the booking dialog (signed-in travelers only), in one transaction.
 require_once dirname(__DIR__) . '/includes/customer.php';
 require_once dirname(__DIR__, 2) . '/shared/payment-methods.php';
 
@@ -76,7 +75,7 @@ $packages = [
     "snezhnaya" => "Snezhnaya"
 ];
 
-// The lead traveler's name and email are the signed-in account's; the form only shows them.
+// The lead traveler is the signed-in account.
 $phone = $data["phone"] ?? "";
 $packageKey = $data["package"] ?? "";
 $travelDate = $data["date"] ?? "";
@@ -124,7 +123,7 @@ if ($errors) {
 try {
     $pdo = db();
     $pdo->beginTransaction();
-    // Found by nation, so the Director can rename a package without breaking its nation page.
+    // Look up by nation so a renamed package still works.
     $package = departureQuery($pdo, 'SELECT p.package_id, p.package_name, p.package_price FROM packages p
         JOIN nations n ON n.nation_id = p.nation_id WHERE n.nation_name = ? AND p.is_active = 1 ORDER BY p.package_id LIMIT 1',
         [$packages[$packageKey]])->fetch();
@@ -147,8 +146,7 @@ try {
         $scheduled['end_date'] ?? null), $rate, $travelers, $addons);
     $total = invoiceTotal($lines);
     $dueDate = paymentDeadline($travelDate);
-    // The booking belongs to the traveler's own customer row. A flexible booking keeps its tour rate in departure_rate,
-    // and the Director can only confirm it on a departure with that rate.
+    // A flexible booking keeps its tour rate in departure_rate for the Director to match.
     departureQuery($pdo, 'INSERT INTO order_details (customer_id, package_id, pax_number, travel_date, order_status, order_req,
             addons, payment_total, payment_due_date, departure_id, departure_rate, departure_downpayment)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [$customer['customer_id'], $package['package_id'], $travelers, $travelDate,

@@ -1,6 +1,7 @@
 <?php
 require_once dirname(__DIR__, 2) . '/shared/session.php';
 require_once dirname(__DIR__, 2) . '/shared/passwords.php';
+require_once dirname(__DIR__, 2) . '/shared/profile-photo.php';
 header('Cache-Control: no-store');
 header('Content-Type: application/json');
 if (!startTeyvatSession(TEYVAT_GUILD_SESSION)) {
@@ -59,16 +60,9 @@ function profileChanges(array $input): array
     }
     $changes = ['name' => $name];
     if (array_key_exists('profile_photo', $input)) {
-        $photo = $input['profile_photo'];
-        if ($photo !== null) {
-            $prefix = 'data:image/jpeg;base64,';
-            $bytes = is_string($photo) && strlen($photo) <= 90000 && str_starts_with($photo, $prefix)
-                ? base64_decode(substr($photo, strlen($prefix)), true) : false;
-            $size = $bytes ? @getimagesizefromstring($bytes) : false;
-            if (!$size || $size[2] !== IMAGETYPE_JPEG || $size[0] !== 256 || $size[1] !== 256) {
-                reply(['error' => 'Choose a valid profile photo and try again.'], 422);
-            }
-            $photo = $prefix . base64_encode($bytes);
+        $photo = $input['profile_photo'] === null ? null : cleanProfilePhoto($input['profile_photo']);
+        if ($photo === false) {
+            reply(['error' => 'Choose a valid profile photo and try again.'], 422);
         }
         $changes['profile_photo'] = $photo;
     }

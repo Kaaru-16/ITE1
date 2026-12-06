@@ -27,10 +27,10 @@ $options = [
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
     PDO::ATTR_EMULATE_PREPARES => false,
     PDO::ATTR_TIMEOUT => 8,
-    // Stored times (TIMESTAMP columns) are read back in Philippine time, the booking time zone.
+    // Read stored times in Philippine time.
     $initCommand => "SET time_zone = '+08:00'",
 ];
-// The hosted database requires verified TLS. A local XAMPP copy may omit "ca".
+// The hosted database needs TLS; a local copy can skip "ca".
 if (!empty($config["ca"])) {
     $options[$sslCa] = $config["ca"];
     $options[$sslVerify] = true;

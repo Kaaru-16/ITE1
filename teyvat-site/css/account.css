@@ -1,12 +1,12 @@
-/* Traveler page layout only (sign in, My Bookings, booking detail, Tour departures, Account Settings). Fonts, colours, cards, form fields and buttons
-   come from the public site stylesheets (company.css, company-media.css, inquiry.css). */
+/* Traveler pages: sign in, My Bookings, booking detail, Tour departures, Account Settings */
+
+/* Colours (sign-in pages) */
 .account-page {
     --inquiry-accent: #ffd054;
     --inquiry-border: #fff3;
     --inquiry-muted: #cecece;
     --inquiry-error: #ff9c9c;
     --inquiry-surface: #ffffff14;
-    /* Page colours (sign-in pages keep the booking card's; traveler pages below take the Guild Portal's). */
     --surface: #303233f5;
     --control: #3c3e3f;
     --line: #fff3;
@@ -16,145 +16,358 @@
     --accent: #ffd054;
     --stripe: #ffffff0a;
 }
-/* Signed-in traveler pages (body.traveler-page, includes/page.php): the Guild Portal's Mondstadt background and colours, dark
-   or light (js/theme.js sets html[data-theme]; the account menu's Appearance switch changes it). Cards, fields, the departure
-   list and the menu read these; --gold stays the button colour and --accent is gold text that stays readable in light. */
+
+/* Traveler pages: Guild Portal colours, dark or light. --accent is gold text, --action the main button. */
 .traveler-page {
     --surface: #172231f5;
-    --control: #2a333e;
-    --line: #ffffff17;
+    --control: #434646;
+    --line: #516175;
+    --divider: #394a5d;
+    --label: #e2e8ef;
     --text: #f3f4f6;
     --muted: #c3cdd9;
+    --focus: #93c5fd;
+    --action: #ffd054;
+    --action-hover: #ffe08a;
+    --action-ink: #0a131d;
+    --pill: #2b3848;
+    --pill-ink: #e4ebf3;
+    --pill-line: transparent;
+    --pill-current: #ffe8a5;
+    --table-head: #34476080;
+    --stripe: #2e3e5159;
+    --error: #ff9c9c;
     --tint: #20202085;
     --scheme: dark;
     color-scheme: var(--scheme);
 }
+
 [data-theme="light"] .traveler-page {
     --surface: #f8fafdf5;
-    --control: #f1f5f9;
-    --line: #0f172a1f;
+    --control: #f5f8fc;
+    --line: #a1afc0;
+    --divider: #d6e0eb;
+    --label: #33485e;
     --text: #0f172a;
     --muted: #475569;
-    --accent: #8a5a00;
-    --stripe: #0f172a08;
+    --accent: #78470b;
+    --focus: #2563eb;
+    --action: #14243a;
+    --action-hover: #263f5e;
+    --action-ink: #f8fafd;
+    --pill: #e1e7ee;
+    --pill-ink: #26394f;
+    --pill-line: #859ab2b0;
+    --pill-current: #0f172a;
+    --table-head: #c9d7e780;
+    --stripe: #dae4ef61;
+    --error: #b42318;
     --tint: transparent;
     --scheme: light;
-    --inquiry-error: #b42318;
 }
+
 .traveler-page, .traveler-page .inquiry-dialog {
     --inquiry-accent: var(--accent);
     --inquiry-border: var(--line);
     --inquiry-muted: var(--muted);
-    --inquiry-surface: var(--control);
+    --inquiry-surface: var(--stripe);
+    --inquiry-error: var(--error);
 }
+
+/* Layout */
 .account-world {
     display: grid;
-    grid-template-columns: minmax(0, 1fr); /* long emails and tables must not widen the page */
+    grid-template-columns: minmax(0, 1fr); /* long text must not widen the page */
     gap: 2vw;
     min-height: 100vh;
     padding: 10.78125vw 6.7708% 6vw;
     background: url("../image/hero-background.png") center top / cover no-repeat;
 }
-.traveler-page .account-world { background: linear-gradient(var(--tint), var(--tint)), url("../../shared/image/mondstadt-background.png") center / cover fixed; color: var(--text); }
-.account-world .section-head h1 { font-size: 4.1667vw; line-height: .9; text-shadow: 0 2px 4px #0006; }
-.account-world .section-head .eyebrow { text-shadow: 0 2px 4px #0006; }
-/* A line under the heading (account pages' price note, the Tour departures intro). */
-.account-intro, .account-world .departure-intro { margin: 1vw 0 0; color: #fff; font: 500 clamp(14px, 1.0417vw, 20px)/1.4 var(--body-copy); text-shadow: 0 1px 2px #000b, 0 2px 10px #000c; }
-.account-world .departure-intro { margin-top: -1vw; }
-.traveler-page :is(.section-head :is(h1, .eyebrow), .account-intro, .departure-intro) { color: var(--text); }
-[data-theme="light"] .traveler-page :is(.section-head :is(h1, .eyebrow), .account-intro, .departure-intro) { text-shadow: 0 1px 1px #fff; }
+/* Guild Portal font, spacing and Mondstadt background */
+.traveler-page { color: var(--text); font: 500 14px/1.5 var(--body-copy); font-synthesis: none; }
+.traveler-page .account-world {
+    align-content: start;
+    gap: 22px;
+    padding: 116px clamp(18px, 3.888889vw, 56px) 34px;
+    background:
+        linear-gradient(var(--tint), var(--tint)),
+        url("../../shared/image/mondstadt-background.png") center / cover fixed;
+}
+.account-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+    gap: 2vw;
+    align-items: start;
+}
+.traveler-page .account-columns { gap: clamp(16px, 2vw, 24px); }
+.account-narrow { max-width: 560px; justify-self: center; }
+.traveler-page .account-narrow { justify-self: start; }
+.account-narrow .inquiry-fields { grid-template-columns: 1fr; }
 
-/* The booking-inquiry dialog look, used as a page card. */
+/* Heading, like the Guild Portal's section-header */
+.section-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.page-title { font-size: clamp(30px, 3.25vw, 44px); line-height: 1.27; }
+.page-subtitle { margin-top: 7px; font-size: 16px; line-height: 19px; }
+.traveler-page :is(.page-title, .page-subtitle) { text-shadow: 0 1px 1px #000c; }
+[data-theme="light"] .traveler-page :is(.page-title, .page-subtitle) {
+    text-shadow: 0 0 2px #fff, 0 0 10px #fff, 0 0 18px #fffc;
+}
+
+/* Header: logo at the top left, account icon at the top right */
+.auth-home { position: absolute; top: 15px; left: clamp(18px, 3.888889vw, 56px); z-index: 2; }
+.auth-home img {
+    display: block;
+    width: 76px;
+    height: 51px;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 5px #08111ca1);
+}
+.account-bar :is(.account-link, .traveler-menu) {
+    position: absolute;
+    top: 15px;
+    right: clamp(18px, 3.888889vw, 56px);
+    z-index: 2;
+    margin: 0;
+}
+.account-bar .traveler-box.expanded { right: -4px; translate: none; }
+
+/* Sign-in pages: card in the centre */
+.account-world.account-auth { align-content: center; justify-items: center; padding-top: 6vw; }
+.account-auth .account-flash { justify-self: center; }
+
+/* Cards (booking dialog look) */
 .account-card.inquiry-dialog { width: 100%; max-height: none; overflow: visible; }
-/* On traveler pages the cards (and the booking dialog) take the Guild Portal card look. */
-.traveler-page .inquiry-dialog { border-color: var(--line); background: var(--surface); color: var(--text); box-shadow: 0 12px 34px #0003; }
-.traveler-page :is(.inquiry-close, .inquiry-code-list) { background: var(--surface); }
-.traveler-page .inquiry-dialog :is(.inquiry-secondary, .inquiry-options button, .inquiry-review) { border-color: var(--line); }
-.traveler-page .inquiry-review dt, .traveler-page .inquiry-fields ::placeholder { color: var(--muted); }
-.traveler-page .inquiry-fields :is(input, textarea) { color-scheme: var(--scheme); }
-.traveler-page .inquiry-dialog .inquiry-primary { background: var(--gold); }
-/* Inputs take their size, padding and border from inquiry.css (so the phone picker keeps room for its flag). */
-.account-card select { min-height: 48px; padding: 11px 16px; border: 1px solid var(--inquiry-border); border-radius: 12px; }
-.account-card :is(select, .inquiry-fields :is(input, textarea)), .inquiry-payment-method select { background: var(--control); color: var(--text); font: inherit; }
-.account-card .inquiry-fields input[readonly] { background: transparent; color: var(--inquiry-muted); }
 .account-card .inquiry-fields .wide, .account-card .inquiry-actions { grid-column: 1 / -1; }
 .account-card a:not(.inquiry-primary) { color: var(--inquiry-accent); }
 .account-card .inquiry-primary { display: inline-grid; place-items: center; text-decoration: none; }
 .account-card .inquiry-summary-row strong { overflow-wrap: anywhere; }
-.account-narrow { max-width: 560px; justify-self: center; }
-.account-narrow .inquiry-fields { grid-template-columns: 1fr; }
+/* Traveler pages: Guild Portal cards */
+.traveler-page .inquiry-dialog {
+    border-color: var(--line);
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    box-shadow: 0 4px 12px #0a111d33;
+}
+.traveler-page .inquiry-panel { gap: 18px; padding: clamp(18px, 2vw, 28px); }
+.traveler-page .account-card .inquiry-panel h2 { padding-right: 0; font-size: clamp(20px, 2vw, 25px); }
+.traveler-page .inquiry-header p { font-size: 12.5px; }
+.traveler-page .inquiry-dialog :is(.inquiry-summary h3, .inquiry-estimate strong, .inquiry-review-total, .inquiry-payment h3) {
+    font-family: var(--display);
+}
+.traveler-page :is(.inquiry-close, .inquiry-code-list) { background: var(--surface); }
+.traveler-page .inquiry-close:hover { background: var(--control); }
+.traveler-page .inquiry-dialog :is(.inquiry-options button, .inquiry-review, .inquiry-payment-method select) { border-color: var(--line); }
+.traveler-page .inquiry-review dt, .traveler-page .inquiry-fields ::placeholder { color: var(--muted); }
+.traveler-page :is(.inquiry-dialog, .departure-panel) :focus-visible { outline: 2px solid var(--focus); }
+/* Buttons: gold (navy in light mode) and grey pills */
+.traveler-page .inquiry-dialog .inquiry-primary {
+    min-height: 46px;
+    padding: 12px 20px;
+    border-radius: 999px;
+    background: var(--action);
+    color: var(--action-ink);
+    box-shadow: none;
+    font: 600 14px/1.3 var(--body-copy);
+}
+.traveler-page .inquiry-dialog .inquiry-primary:hover { background: var(--action-hover); }
+.traveler-page .inquiry-dialog :is(.inquiry-change, .inquiry-secondary) {
+    border-color: var(--pill-line);
+    background: var(--pill);
+    color: var(--pill-ink);
+}
+.traveler-page .inquiry-dialog :is(.inquiry-change, .inquiry-secondary):not(:disabled):hover { border-color: var(--line); }
+/* White icons turn dark in light mode */
+[data-theme="light"] .traveler-page .inquiry-close img { filter: invert(1); }
+[data-theme="light"] .traveler-page .inquiry-fields ::-webkit-calendar-picker-indicator { filter: invert(1); }
 
-/* Sign-in pages: only the card centred on the background, like the Guild Portal sign-in. */
-.account-world.account-auth { align-content: center; justify-items: center; padding-top: 6vw; }
-.account-auth .account-flash { justify-self: center; }
-/* Logo at the top left, sized and placed like the Guild Portal bar; it links back to the site. */
-.auth-home { position: absolute; top: 15px; left: clamp(18px, 3.888889vw, 56px); z-index: 2; }
-.auth-home img { display: block; width: 76px; height: 51px; object-fit: contain; filter: drop-shadow(0 1px 5px #08111ca1); }
-@media (max-width: 700px) { .auth-home img { width: 55px; height: auto; } }
-/* Traveler pages have no site navigation or footer: the logo is at the top left, and the account icon or Sign in link at the top right. */
-.account-bar :is(.account-link, .traveler-menu) { position: absolute; top: 15px; right: clamp(18px, 3.888889vw, 56px); z-index: 2; margin: 0; }
-.account-bar .traveler-box.expanded { right: -4px; translate: none; }
+/* Form fields (size and border from inquiry.css) */
+.account-card select {
+    min-height: 48px;
+    padding: 11px 16px;
+    border: 1px solid var(--inquiry-border);
+    border-radius: 12px;
+}
+.account-card :is(select, .inquiry-fields :is(input, textarea)), .inquiry-payment-method select {
+    background: var(--control);
+    color: var(--text);
+    font: inherit;
+}
+/* Traveler pages: Guild Portal fields */
+.traveler-page .inquiry-fields { gap: 18px 16px; }
+.traveler-page :is(.inquiry-fields > label, .inquiry-field > label) { color: var(--label); font-size: 13px; font-weight: 500; }
+.traveler-page :is(.inquiry-fields :is(input:not([type=checkbox], [type=range]), textarea), .account-card select, .inquiry-payment-method select) {
+    min-height: 44px;
+    border-color: var(--line);
+    background: var(--control);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    color-scheme: var(--scheme);
+}
+.traveler-page .account-card form > .inquiry-actions { padding-top: 16px; border-top: 1px solid var(--divider); }
+.account-card .inquiry-fields input[readonly] { background: transparent; color: var(--inquiry-muted); }
 .password-field { position: relative; display: block; }
 .account-card .password-field input { padding-right: 52px; }
-.password-toggle { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: 48px; border: 0; background: transparent; color: inherit; cursor: pointer; }
-.password-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.password-toggle {
+    position: absolute;
+    inset: 0 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+}
+.password-toggle svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
 .password-toggle:hover { color: var(--inquiry-accent); }
 .password-toggle:focus-visible { outline: 2px solid var(--inquiry-accent); outline-offset: -4px; border-radius: 9px; }
 .password-field:has(input[type="password"]) .eye-slash { display: none; }
-.account-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 2vw; align-items: start; }
 
+/* Profile photo, like the Guild Portal */
+.profile-photo-row { display: flex; align-items: center; gap: 10px; }
+.profile-photo-row .traveler-avatar { flex: none; width: 44px; height: 44px; font-size: 14px; box-shadow: none; }
+.traveler-page .profile-photo-row input { padding: 6px; }
+.profile-photo-row input::file-selector-button {
+    margin-inline-end: 8px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--pill);
+    color: var(--pill-ink);
+    font: inherit;
+    cursor: pointer;
+}
+.profile-photo-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.profile-photo-actions:not(:has(button:not([hidden]))), .profile-photo-editor[hidden] { display: none; }
+.traveler-page :is(.profile-photo-actions, .profile-crop-controls) button {
+    min-height: 32px;
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: 12px;
+}
+.profile-photo-editor {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--divider);
+    border-radius: 12px;
+}
+.profile-photo-editor legend { padding-inline: 6px; color: var(--label); font-size: 13px; }
+.profile-photo-editor canvas {
+    display: block;
+    width: 112px;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--line);
+}
+.profile-crop-controls { display: grid; flex: 1 1 10rem; gap: 6px; min-width: 0; }
+.profile-crop-controls label { gap: 2px; color: var(--label); font-size: 13px; font-weight: 500; }
+.profile-crop-controls input {
+    height: 24px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    accent-color: var(--focus);
+}
+.profile-crop-controls button { justify-self: start; }
+
+/* Sign-up email: input and button on one row */
+.account-inline { display: flex; gap: 8px; }
+.account-card .account-inline button {
+    flex: none;
+    min-height: 48px;
+    padding: 8px 18px;
+    border-radius: 24px;
+    font: 600 14px/1.3 Inter, Arial, sans-serif;
+    white-space: nowrap;
+}
+.account-card .inquiry-field[hidden] { display: none; }
+.account-verified { color: var(--inquiry-accent); }
+
+/* Flash messages and back links */
 .account-flash { justify-self: start; }
-/* Flash messages and back links sit on the photo background, so they get the card colour for contrast. */
 .account-flash, .account-world a.inquiry-status { display: inline-block; background: var(--surface); }
 
-/* Tables and figures inside cards. */
+/* Tables and countdowns */
 .account-table { width: 100%; border-collapse: collapse; }
-.account-table :is(th, td) { padding: 12px 10px; border-bottom: 1px solid var(--inquiry-border); text-align: left; vertical-align: top; }
-.account-table thead th { color: var(--inquiry-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; }
+.account-table :is(th, td) {
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--divider);
+    text-align: left;
+    vertical-align: top;
+}
+.account-table thead { background: var(--table-head); }
+.account-table thead th { color: var(--muted); font-size: 13px; font-weight: 600; }
 .account-table .num { text-align: right; white-space: nowrap; }
 .account-scroll { overflow-x: auto; }
-.account-countdown { font: 700 clamp(24px, 2.6vw, 40px)/1.2 Lora, Georgia, serif; color: var(--inquiry-accent); }
+.account-countdown { color: var(--inquiry-accent); font: 700 clamp(24px, 2.6vw, 33px)/1.27 var(--display); }
 .account-countdown.overdue, .overdue { color: var(--inquiry-error); }
 
-/* Tour departures (shared/departure-content.php): the shared list in the card look, on the page background. */
+/* Tour departures, like guild-portal/css/departures.css */
 .account-world .departure-panel {
     margin: 0;
-    padding: clamp(20px, 2.2vw, 40px);
-    border-radius: 39px;
-    color: var(--text);
-    font: 400 14px/1.5 Inter, Arial, sans-serif;
-    box-shadow: 0 12px 34px #0003;
+    padding: clamp(12px, 1.5vw, 22px);
+    border-radius: 20px;
+    box-shadow: 0 4px 12px #0a111d33;
 }
-.account-world .departure-panel :is(input:not([type=checkbox]), select) { min-height: 48px; padding: 11px 16px; border-radius: 12px; }
-.account-world .departure-filters label { font-weight: 600; }
-.account-world .departure-form-actions label { font-weight: 400; }
-.account-world .departure-filters input[type=checkbox] { accent-color: var(--gold); }
-.account-world .departure-results td a:not([class]) { color: var(--accent); }
-.account-world .departure-results h2 { margin: 0 0 14px; font: 700 clamp(24px, 2vw, 36px)/1.2 Lora, Georgia, serif; }
+.account-world .departure-panel :is(input:not([type=checkbox]), select) {
+    min-height: 46px;
+    border-radius: 12px;
+    font-size: .9375rem;
+    color-scheme: var(--scheme);
+}
+.account-world .departure-filters label { color: var(--label); font-size: 13px; }
+.account-world .departure-filters input[type=checkbox] { accent-color: var(--action); }
+.account-world .departure-results h2 { margin: 0 0 14px; font: 700 1.25rem/1.25 var(--display); }
+.account-world .departure-results :is(th, td) { border-color: var(--divider); }
+.account-world .departure-results thead { background: var(--table-head); }
 .account-world .departure-results tbody tr:nth-child(even) { background: var(--stripe); }
-.account-world .departure-results thead { color: var(--muted); font-size: 12px; text-transform: uppercase; }
-.account-world :is(.departure-button, .departure-quiet, .departure-nations a) { min-height: 42px; padding: 8px 18px; font: 600 14px/1.3 Inter, Arial, sans-serif; }
-.account-world .departure-button:hover { background: #ffe092; }
+.account-world .departure-results td a:not([class]) { color: var(--accent); }
+.account-world :is(.departure-button, .departure-quiet, .departure-nations a) { font-family: inherit; }
+.account-world .departure-button { background: var(--action); color: var(--action-ink); }
+.account-world .departure-button:hover { background: var(--action-hover); }
 .account-world .departure-button[hidden] { display: none; }
-/* Nation filters sit on the photo, so they get the navigation's glass pill look. */
+/* Nation filters */
 .account-world .departure-nations { margin: 0; }
-.account-world .departure-nations a { border-color: #fff7dc66; background: #747c70a6; backdrop-filter: blur(16px); text-shadow: 0 2px 4px #0006; }
-.account-world .departure-nations a:hover { color: #ffeeab; }
-.account-world .departure-nations a[aria-current] { border-color: var(--gold); background: var(--surface); color: var(--accent); }
-.account-world .departure-notice { justify-self: start; margin: 0; padding: 8px 14px; border: 1px solid #ffd05499; border-left-width: 3px; border-radius: 20px; background: var(--surface); color: var(--accent); font-weight: 600; }
+.account-world :is(.departure-quiet, .departure-nations a) {
+    border-color: var(--pill-line);
+    background: var(--pill);
+    color: var(--pill-ink);
+}
+.account-world .departure-nations a[aria-current] { border-color: var(--pill-current); color: var(--pill-current); }
+.account-world .departure-notice {
+    justify-self: start;
+    margin: 0;
+    padding: 8px 14px;
+    border: 1px solid #ffd05499;
+    border-left-width: 3px;
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--accent);
+    font-weight: 600;
+}
 
 @media (max-width: 1100px) {
     .account-world { gap: 22px; padding: 115px 5% 40px; }
     .account-world.account-auth { padding-top: 96px; }
     .auth-home { left: 18px; }
     .auth-home img { width: 55px; height: 55px; }
-    .account-world .section-head h1 { font-size: 34px; }
-    .account-world .departure-panel { border-radius: 24px; }
-    .account-world .departure-intro { margin-top: -12px; }
 }
-
-/* Sign-up email: the input and its Send code / Confirm button share one row, like the phone field's code and number. */
-.account-inline { display: flex; gap: 8px; }
-.account-card .account-inline button { flex: none; min-height: 48px; padding: 8px 18px; border-radius: 24px; font: 600 14px/1.3 Inter, Arial, sans-serif; white-space: nowrap; }
-.account-card .inquiry-field[hidden] { display: none; }
-.account-verified { color: var(--inquiry-accent); }

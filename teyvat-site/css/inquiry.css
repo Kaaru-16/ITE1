@@ -58,8 +58,7 @@ html:has(.inquiry-dialog[open]) { overflow: hidden; }
     font: 400 14px/1.5 Inter, Arial, sans-serif;
     box-shadow: inset 0 0 40px #ffffff09;
 }
-/* The rounded frame stays still and the open panel scrolls inside it, so the close button keeps its corner
-   and content fades out near the top and bottom instead of being cut by the rounded border. */
+/* The panel scrolls inside the frame and fades at the top and bottom. */
 .inquiry-dialog[open] { display: flex; flex-direction: column; }
 .inquiry-dialog[open] > .inquiry-panel {
     min-height: 0;
@@ -116,7 +115,7 @@ html:has(.inquiry-dialog[open]) { overflow: hidden; }
     padding: 0;
     border: 0;
     border-radius: 8px;
-    background: #303233; /* the dialog colour, so content scrolling underneath stays hidden */
+    background: #303233; /* hides content scrolling under it */
     z-index: 1;
 }
 .inquiry-close:hover { background: #3c3e3f; }
@@ -335,7 +334,7 @@ html:has(.inquiry-dialog[open]) { overflow: hidden; }
 .inquiry-dialog .inquiry-secondary:disabled { opacity: .65; cursor: default; }
 .inquiry-dialog .inquiry-payment-actions a { display: inline-grid; place-items: center; }
 .inquiry-dialog a.inquiry-change { justify-self: start; }
-/* Optional add-ons: checkbox rows inside the booking form, itemized in the estimate and receipt. */
+/* Add-ons */
 .inquiry-addons { margin: 0; padding: 0; border: 0; }
 .inquiry-addons[hidden] { display: none; }
 .inquiry-addons legend { margin-bottom: 8px; padding: 0; font-weight: 600; }

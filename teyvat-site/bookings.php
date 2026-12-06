@@ -1,12 +1,12 @@
 <?php
-// My Bookings with payment and departure countdowns (Read).
+// My Bookings with countdowns.
 require __DIR__ . '/includes/page.php';
 
 $customer = requireCustomer();
 $bookings = customerBookings(db(), (string) $customer['customer_id']);
 $today = bookingToday()->format('Y-m-d');
 
-pageStart('My Bookings', 'Your journeys', intro: PRICE_NOTE);
+pageStart('My Bookings', PRICE_NOTE);
 ?>
 <?php if (!$bookings): ?>
     <section class="inquiry-dialog account-card account-narrow">

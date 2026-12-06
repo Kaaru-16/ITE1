@@ -1,5 +1,4 @@
-// Email helpers shared by the booking dialog and the sign-up page: "Did you mean …?" domain suggestions
-// (emailField.suggest(input)) and the school-domain and dot rules the forms check addresses with.
+// Email helpers: "Did you mean …?" hints and the school email rule.
 window.emailField = (() => {
     const site = new URL("..", document.currentScript.src);
     const typos = new Map([
@@ -72,7 +71,7 @@ window.emailField = (() => {
         return match;
     }
 
-    /** Adds a "Did you mean name@gmail.com?" hint after `place` (the input itself by default); choosing it fixes the address. */
+    // Adds a "Did you mean …?" hint after `place`; clicking it fixes the address.
     function suggest(input, place = input) {
         const hint = Object.assign(document.createElement("span"), { className: "inquiry-hint", hidden: true });
         const correction = Object.assign(document.createElement("button"), { type: "button", className: "inquiry-email-correction" });

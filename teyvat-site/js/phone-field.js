@@ -1,6 +1,5 @@
-// Mobile number field shared by the booking dialog and the sign-up page: a calling code with a searchable flag list,
-// per-code digit rules from data/phone-lengths.json (the server checks the same file) and as-you-type formatting.
-// phoneField(container, options) fills the container and returns { code, phone, check, report, refresh, prepare, value, close }.
+// Mobile number field: calling codes with flags, digit rules (data/phone-lengths.json) and formatting.
+// phoneField(container, options) returns { code, phone, check, report, refresh, prepare, value, close }.
 window.phoneField = (() => {
     const site = new URL("..", document.currentScript.src);
     const listFormat = new Intl.ListFormat("en", { type: "disjunction" });
@@ -12,7 +11,7 @@ window.phoneField = (() => {
     let loading = false;
     const digitsOf = value => value.replace(/\D/g, "");
 
-    // libphonenumber and the digit rules load once, for every field on the page.
+    // The rules load once for every field.
     function loadRules() {
         if (loading) return;
         loading = true;
@@ -52,7 +51,7 @@ window.phoneField = (() => {
     }
 
     function paintFlag(element, country) {
-        // Twemoji artwork by Twitter, Inc. and contributors, CC BY 4.0 (shared/licenses/Twemoji-CC-BY-4.0.txt).
+        // Flags: Twemoji by Twitter, CC BY 4.0 (shared/licenses/Twemoji-CC-BY-4.0.txt).
         element.dataset.country = country || "";
         if (!country) return;
         element.style.setProperty("--flag-column", country.charCodeAt(0) - 65);
@@ -68,8 +67,7 @@ window.phoneField = (() => {
         return (lengths.length === 1 ? "Enter exactly " : "Enter ") + listFormat.format(lengths.map(String)) + " digits.";
     }
 
-    // options: id, label, code ("+63"), number, error (from the server), boundary (scrolling box that clips the list),
-    // showError(input, message) when the host form shows field errors itself; otherwise the field shows its own.
+    // options: id, label, code, number, error, boundary (box that clips the list), showError(input, message).
     return function phoneField(container, { id = "phone", label = "Mobile number", code: startCode = "+63", number = "",
         error = "", boundary = null, showError = null } = {}) {
         container.innerHTML = `
@@ -101,7 +99,7 @@ window.phoneField = (() => {
         let query = "";
         let previousDigits = digitsOf(number);
 
-        // Without a host form handler, the field shows its own errors under the inputs and checks them on submit.
+        // No showError: the field shows its own errors.
         const standalone = !showError;
         if (standalone) {
             const errors = new Map([code, phone].map(input => {
@@ -199,7 +197,7 @@ window.phoneField = (() => {
             return "";
         }
 
-        /** The error message for the code or number input, or "" when it is valid. */
+        // Error for the code or number, or "".
         function check(input) {
             if (input === code) return phone.value && !code.validity.valid ? "Enter a supported dialing code, such as +63." : "";
             const value = phone.value.trim();
@@ -330,14 +328,14 @@ window.phoneField = (() => {
             else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
         }
 
-        /** Gets the field ready for a new entry (booking dialog opened). */
+        // Reset for a new entry.
         function refresh() {
             code.required = false;
             resize();
             updateHint();
         }
 
-        /** Before submitting: the code is required once a number is typed. */
+        // A number needs a code.
         function prepare() {
             code.required = phone.value !== "";
             formatCode();
@@ -412,7 +410,7 @@ window.phoneField = (() => {
             formatNumber();
             code.required = phone.value !== "";
             if (!max && !phone.value) phone.readOnly = true;
-            // Check while typing once the number is wrong at its start, full length, or already marked invalid.
+            // Check while typing once the number looks wrong.
             if (phone.hasAttribute("aria-invalid") ||
                 (digits && current && (!current.firstDigits.includes(digits[0]) || digits.length >= max))) {
                 report(phone);
@@ -441,7 +439,7 @@ window.phoneField = (() => {
 
         const field = {
             code, phone, check, report, refresh, prepare, close,
-            /** The full number to save, such as "+639171234567", or "" when none was entered. */
+            // Full number, e.g. "+639171234567", or "".
             value: () => phone.value ? code.value + digitsOf(phone.value) : "",
             formatterLoaded() {
                 formatNumber();

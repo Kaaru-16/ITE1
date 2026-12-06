@@ -12,13 +12,6 @@ function liveQuery(PDO $db, string $sql, array $params = []): PDOStatement
     return $query;
 }
 
-function ensureBookingAccessColumn(PDO $db): void
-{
-    if (!liveQuery($db, "SHOW COLUMNS FROM users LIKE 'booking_access'")->fetch()) {
-        $db->exec("ALTER TABLE users ADD booking_access VARCHAR(10) NOT NULL DEFAULT 'review'");
-    }
-}
-
 function liveUser(array $record, bool $ownAccount = false): array
 {
     return publicUser([
@@ -233,7 +226,7 @@ function updateLiveBooking(PDO $db, array $actor, array $input): never
                 $db->rollBack();
                 reply(['error' => 'Choose a scheduled departure before confirming this booking.'], 422);
             }
-            // Serialize confirmation and release against other bookings for this departure.
+            // Lock this departure's bookings while confirming or releasing.
             $departure = lockDeparture($db, (string) $departureId);
             if (!$departure || !$departure['bookable_date'] || ($booking['departure_id'] === null
                 && (!$departure['published'] || $departure['start_date'] !== $booking['travel_date']
@@ -246,7 +239,7 @@ function updateLiveBooking(PDO $db, array $actor, array $input): never
                 reply(['error' => 'This departure no longer has enough seats to confirm this group.'], 409);
             }
             if ($booking['departure_id'] === null) {
-                // The invoice fixed the per-traveler tour rate (add-ons are billed on top); older bookings only have the total.
+                // Tour rate per traveler from the invoice; older bookings only have the total.
                 if ($booking['departure_rate'] !== null ? paymentCents($booking['departure_rate']) !== paymentCents($departure['price'])
                     : $booking['payment_total'] !== null
                         && paymentCents($booking['payment_total']) !== paymentCents($departure['price']) * (int) $booking['pax_number']) {
@@ -350,9 +343,6 @@ function handleLivePortal(PDO $db, string $action, array $input): never
             $sql = 'UPDATE users SET display_name = ?';
             $params = [$changes['name']];
             if (array_key_exists('profile_photo', $changes)) {
-                if (!array_key_exists('profile_photo', $user)) {
-                    reply(['error' => 'Profile photo storage needs the latest Guild Portal database setup.'], 503);
-                }
                 $sql .= ', profile_photo = ?';
                 $params[] = $changes['profile_photo'];
             }

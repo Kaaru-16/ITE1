@@ -1,6 +1,5 @@
 <?php
-// Shared bootstrap for Director-only workspace fragments (packages, passengers).
-// Sets $pdo, $user, $notice and handles CSRF-checked POST through $handlePost.
+// Setup for Director pages: $pdo, $user, $notice and POST via $handlePost.
 if (!isset($fragmentRoute, $handlePost)) {
     http_response_code(404);
     exit;

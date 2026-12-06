@@ -1,6 +1,7 @@
 <?php
-// Account Settings for travelers, like the Guild Portal's: profile (name, mobile number) and password.
+// Account Settings: profile, photo and password.
 require __DIR__ . '/includes/page.php';
+require_once dirname(__DIR__) . '/shared/profile-photo.php';
 
 $customer = requireCustomer();
 $id = (string) $customer['customer_id'];
@@ -15,9 +16,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $phone = postedPhone();
         if ($nameError = fullNameError($values['full_name'])) $errors['full_name'] = $nameError;
         if ($phoneError = mobileNumberError($phone)) $errors['phone'] = $phoneError;
+        // '' keeps the photo, 'remove' deletes it, anything else is a new cropped photo (js/profile-photo.js).
+        $photo = postText('profile_photo');
+        $newPhoto = $photo === 'remove' ? null : cleanProfilePhoto($photo);
+        if ($photo !== '' && $newPhoto === false) $errors['profile_photo'] = 'Choose a valid profile photo and try again.';
         if (!$errors) {
-            departureQuery(db(), 'UPDATE customer_data SET customer_name = ?, customer_cell = ? WHERE customer_id = ?',
-                [$values['full_name'], $phone ?: null, $id]);
+            $photoSql = $photo === '' ? '' : ', profile_photo = ?';
+            departureQuery(db(), "UPDATE customer_data SET customer_name = ?, customer_cell = ?$photoSql WHERE customer_id = ?",
+                [$values['full_name'], $phone ?: null, ...($photo === '' ? [] : [$newPhoto]), $id]);
             redirect('settings.php', 'Profile saved.');
         }
     } else {
@@ -27,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!$errors) {
             $hash = hashPassword(postPassword('password'));
             departureQuery(db(), 'UPDATE customer_data SET password_hash = ? WHERE customer_id = ? AND password_hash = ?', [$hash, $id, $oldHash]);
-            // This session stays signed in; any other session ends, because its credential no longer matches.
+            // Keeps this session; other sessions are signed out.
             session_regenerate_id(true);
             $_SESSION['customer_credential'] = hash('sha256', $hash);
             redirect('settings.php', 'Password changed.');
@@ -36,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     http_response_code(422);
 }
 
-pageStart('Account Settings', 'Your account');
+pageStart('Account Settings', 'Your profile, contact details and password.', scripts: ['profile-photo']);
 ?>
 <div class="account-columns">
     <section class="inquiry-dialog account-card" aria-labelledby="profile-heading">
@@ -47,6 +53,31 @@ pageStart('Account Settings', 'Your account');
                 <?= input('Full name', 'full_name', $values['full_name'], $errors, 'autocomplete="name" autocapitalize="words" data-capitalize maxlength="120" required', true) ?>
                 <label class="wide">Email<input type="email" value="<?= e($customer['email']) ?>" readonly aria-describedby="email-note">
                     <span class="inquiry-hint" id="email-note">Your sign-in email cannot be changed here.</span></label>
+                <div class="inquiry-field wide" data-profile-photo>
+                    <label for="profile-photo">Profile photo</label>
+                    <div class="profile-photo-row">
+                        <span class="traveler-avatar" data-initials="<?= e(initials($customer['full_name'])) ?>" aria-hidden="true"><?= $customer['profile_photo']
+                            ? '<img src="' . e($customer['profile_photo']) . '" alt="">' : e(initials($customer['full_name'])) ?></span>
+                        <input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-photo-hint profile_photo-error">
+                    </div>
+                    <span class="inquiry-hint" id="profile-photo-hint">JPEG, PNG, or WebP up to 5 MB.</span>
+                    <span class="inquiry-field-error" id="profile_photo-error"><?= e($errors['profile_photo'] ?? '') ?></span>
+                    <div class="profile-photo-actions">
+                        <button class="inquiry-secondary" type="button" data-photo-adjust aria-controls="profile-photo-editor" aria-expanded="false" hidden>Adjust photo</button>
+                        <button class="inquiry-secondary" type="button" data-photo-remove hidden>Remove photo</button>
+                    </div>
+                    <fieldset class="profile-photo-editor" id="profile-photo-editor" hidden>
+                        <legend>Adjust photo</legend>
+                        <canvas width="256" height="256" role="img" aria-label="Circular profile photo preview"></canvas>
+                        <div class="profile-crop-controls">
+                            <label>Zoom<input type="range" min="1" max="3" step="0.05" value="1"></label>
+                            <label>Horizontal position<input type="range" min="0" max="100" value="50"></label>
+                            <label>Vertical position<input type="range" min="0" max="100" value="50"></label>
+                            <button class="inquiry-secondary" type="button" data-crop-reset>Reset crop</button>
+                        </div>
+                    </fieldset>
+                    <input type="hidden" name="profile_photo">
+                </div>
                 <div class="inquiry-field wide" data-phone-field data-label="Mobile number (optional)" data-code="<?= e($values['phone_code']) ?>"
                     data-number="<?= e($values['phone']) ?>" data-error="<?= e($errors['phone'] ?? '') ?>"></div>
             </div>

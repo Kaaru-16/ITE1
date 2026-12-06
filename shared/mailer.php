@@ -1,18 +1,17 @@
 <?php
-// Plain-text email over SMTP with TLS (Gmail: smtp.gmail.com:465 and an App Password), no library needed.
-// The account lives in C:/xampp/teyvat-travel/mail.php, outside the web folder like db.php.
-// Without a password there, messages go to mail-log.txt beside it, so sign-up can be tested locally.
+// Sends plain-text email over SMTP (Gmail). Settings: C:/xampp/teyvat-travel/mail.php.
+// Without a password there, emails go to mail-log.txt (for local tests).
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     http_response_code(404);
     exit;
 }
 
-/** Sends the message; returns 'sent', or 'logged' when no mail account is set up. Throws when sending fails. */
+// Returns 'sent', or 'logged' when no mail account is set. Throws on failure.
 function sendMail(string $to, string $subject, string $text): string
 {
     $configPath = getenv('TEYVAT_MAIL_CONFIG') ?: 'C:/xampp/teyvat-travel/mail.php';
     $config = is_readable($configPath) ? require $configPath : [];
-    $password = str_replace(' ', '', $config['password'] ?? ''); // Google shows App Passwords as "abcd efgh ijkl mnop"
+    $password = str_replace(' ', '', $config['password'] ?? ''); // App Passwords are shown with spaces
     if ($password === '') {
         $log = dirname($configPath) . '/mail-log.txt';
         file_put_contents($log, date('Y-m-d H:i:s') . " To: $to | $subject\n$text\n\n", FILE_APPEND | LOCK_EX);
@@ -27,7 +26,7 @@ function sendMail(string $to, string $subject, string $text): string
         $reply = '';
         while (($part = fgets($socket, 515)) !== false) {
             $reply .= $part;
-            if (($part[3] ?? ' ') === ' ') break; // the last line of a reply has a space after the code
+            if (($part[3] ?? ' ') === ' ') break; // last line of the reply
         }
         if (!str_starts_with($reply, $expected)) throw new RuntimeException('Mail server refused: ' . trim($reply));
     };
@@ -41,7 +40,7 @@ function sendMail(string $to, string $subject, string $text): string
         'Content-Type: text/plain; charset=UTF-8',
         'Content-Transfer-Encoding: 8bit',
     ];
-    // Lines that start with a dot are doubled so they cannot end the message early.
+    // Double a leading dot so a line can't end the message.
     $body = preg_replace('/^\./m', '..', str_replace(["\r\n", "\n"], ["\n", "\r\n"], $text));
     try {
         $command(null, '220');

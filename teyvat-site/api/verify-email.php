@@ -1,6 +1,5 @@
 <?php
-// Sign-up email verification for register.php: {"action":"send","email":…} emails a 6-digit code,
-// {"action":"confirm","email":…,"code":…} checks it. POST JSON with the session's CSRF token in X-CSRF-Token.
+// Sign-up email codes: "send" emails a 6-digit code, "confirm" checks it. POST JSON with X-CSRF-Token.
 require_once dirname(__DIR__) . '/includes/customer.php';
 
 header('Content-Type: application/json; charset=UTF-8');

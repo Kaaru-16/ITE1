@@ -1,9 +1,9 @@
 <?php
-// Passwords for travelers and staff: bcrypt storage with a fixed cost on every PHP version, and the show/hide button.
-// Bcrypt reads at most 72 bytes and rejects NUL bytes, so passwords are checked for both first.
+// Password hashing (bcrypt) and the show/hide button.
+// Bcrypt reads only 72 bytes and no NUL bytes, so both are checked first.
 
 const TEYVAT_BCRYPT_COST = 12;
-// Verified when no account matches, so sign-in takes the same time whether or not the email exists.
+// Used when no account matches, so sign-in takes the same time either way.
 const TEYVAT_DUMMY_HASH = '$2y$12$2iq7cWkuN8.9osx9dWTA4uf9mJw5uF0hHU45dwz2koKphcaMaEX.m';
 
 function bcryptSafe(string $password): bool
@@ -22,7 +22,7 @@ function checkPassword(string $password, ?string $hash): bool
     return $hash !== null && $matches && bcryptSafe($password);
 }
 
-/** Show/hide button for a password input; each site's script toggles the input named in aria-controls. */
+// Show/hide button for the input named in aria-controls.
 function passwordVisibilityButton(string $inputId): string
 {
     return '<button class="password-toggle" type="button" aria-controls="' . htmlspecialchars($inputId, ENT_QUOTES)

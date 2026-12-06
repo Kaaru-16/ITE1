@@ -1,6 +1,5 @@
 <?php
-// Passenger manifest rules shared by traveler accounts on the public site and the Director in the Guild Portal.
-// All queries use prepared statements with bound parameters.
+// Passenger list rules (public site and Guild Portal).
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     http_response_code(404);
     exit;
@@ -10,9 +9,7 @@ require_once __DIR__ . '/departures.php';
 
 const PASSENGER_GENDERS = ['Female', 'Male', 'Other', 'Prefer not to say'];
 
-/**
- * Validates passenger input. Returns [values, errors]; values are safe to bind.
- */
+// Checks passenger input; returns [values, errors].
 function passengerInput(array $input): array
 {
     $text = static fn(string $key): string => is_string($input[$key] ?? null) ? trim($input[$key]) : '';
@@ -52,13 +49,13 @@ function passengerInput(array $input): array
     return [$values, $errors];
 }
 
-/** A booking's passengers from order_details.passengers: a JSON list, each with an id that is stable within the booking. */
+// A booking's passengers (JSON list in order_details.passengers).
 function orderPassengers(?string $json): array
 {
     return $json ? json_decode($json, true, 4, JSON_THROW_ON_ERROR) : [];
 }
 
-/** Reads a booking's passengers with its row locked (null if there is no such booking); call inside a transaction. */
+// Same, but locks the row; use inside a transaction. Null if there is no booking.
 function lockedPassengers(PDO $db, string $orderId): ?array
 {
     $row = departureQuery($db, 'SELECT passengers FROM order_details WHERE order_id = ? FOR UPDATE', [$orderId])->fetch();
@@ -71,7 +68,7 @@ function storePassengers(PDO $db, string $orderId, array $passengers): void
         ? json_encode(array_values($passengers), JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE) : null, $orderId]);
 }
 
-/** Adds a passenger, or with $id replaces that one's details; false when that passenger no longer exists. */
+// Adds a passenger, or replaces one by $id; false if it no longer exists.
 function putPassenger(array $passengers, array $values, ?string $id = null): array|false
 {
     if ($id === null) {

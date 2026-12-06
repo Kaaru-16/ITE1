@@ -1,6 +1,5 @@
 <?php
-// Traveler accounts on the public site: session, CSRF token, sign-in, and the bookings an account owns.
-// Every query uses prepared statements, and every booking query is scoped to the signed-in account.
+// Traveler accounts: session, CSRF, sign-in and bookings.
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     http_response_code(404);
     exit;
@@ -28,21 +27,21 @@ function startCustomerSession(): bool
 
 const SCHOOL_EMAIL_ERROR = 'Use a personal email address. School email addresses are not accepted.';
 
-/** School addresses are refused at sign-up and at booking; js/inquiry.js uses the same pattern in the booking form. */
+// No school emails; js/email-field.js has the same pattern.
 function schoolEmail(string $email): bool
 {
     $domain = substr(strrchr($email, '@') ?: '', 1);
     return (bool) preg_match('/(?:^|\.)(?:edu(?:\.[a-z]{2})?|(?:ac|sch)\.[a-z]{2}|k12\.[a-z]{2}\.us|school|deped\.gov\.ph)$/iD', $domain);
 }
 
-/** Calling-code rules from data/phone-lengths.json (the file js/phone-field.js uses), by code without "+". */
+// Calling-code rules from data/phone-lengths.json, by code without "+".
 function callingCodes(): array
 {
     static $codes = null;
     return $codes ??= json_decode((string) @file_get_contents(dirname(__DIR__) . '/data/phone-lengths.json'), true)['callingCodes'] ?? [];
 }
 
-/** A saved number such as "+639171234567" as [calling code, rest] for the phone field: ['+63', '9171234567']. */
+// "+639171234567" to ['+63', '9171234567'].
 function phoneParts(?string $phone): array
 {
     $digits = ltrim((string) $phone, '+');
@@ -52,8 +51,7 @@ function phoneParts(?string $phone): array
     return ['+63', $digits];
 }
 
-/** Why a full mobile number such as "+639171234567" is invalid, or null when it is valid or empty.
- *  Sign-up, Account Settings and booking check it against the same rules as js/phone-field.js. */
+// Why a mobile number is invalid, or null (same rules as js/phone-field.js).
 function mobileNumberError(string $phone): ?string
 {
     if ($phone === '') return null;
@@ -78,7 +76,7 @@ function mobileNumberError(string $phone): ?string
     return $invalid;
 }
 
-/** Why an address cannot open a new traveler account, or null when it can. */
+// Why an email can't sign up, or null.
 function signUpEmailError(string $email): ?string
 {
     if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) return 'Enter a valid email address.';
@@ -89,9 +87,9 @@ function signUpEmailError(string $email): ?string
 
 const EMAIL_CODE_MINUTES = 10;
 
-// Sign-up email codes live in the session (only their hash), so no table is needed.
-// shortcut: the one-minute resend wait is per session; move it to the database if codes get abused.
-/** Emails a 6-digit code; returns 'sent', or 'logged' while no mail account is set up (shared/mailer.php). */
+// Email codes are kept (hashed) in the session, not in a table.
+// shortcut: the resend wait is per session.
+// Emails a 6-digit code; returns 'sent' or 'logged'.
 function sendEmailCode(string $email): string
 {
     $previous = $_SESSION['email_code'] ?? null;
@@ -107,7 +105,7 @@ function sendEmailCode(string $email): string
     return $result;
 }
 
-/** Checks the code sent to $email; on success the address counts as verified for sign-up. Returns why it failed, or null. */
+// Checks the code; returns the error, or null when verified.
 function confirmEmailCode(string $email, string $code): ?string
 {
     $pending = $_SESSION['email_code'] ?? null;
@@ -135,7 +133,7 @@ function validCsrf(mixed $token): bool
     return is_string($token) && isset($_SESSION['csrf']) && hash_equals($_SESSION['csrf'], $token);
 }
 
-/** The signed-in traveler, re-checked against the database on every request. */
+// The signed-in traveler, checked against the database each request.
 function currentCustomer(): ?array
 {
     static $customer = false;
@@ -143,7 +141,7 @@ function currentCustomer(): ?array
     $customer = null;
     if (isset($_SESSION['customer_id'], $_SESSION['customer_credential'])) {
         $row = departureQuery(db(), 'SELECT customer_id, customer_name AS full_name, customer_email AS email, customer_cell AS phone,
-                password_hash FROM customer_data WHERE customer_id = ? AND password_hash IS NOT NULL', [$_SESSION['customer_id']])->fetch();
+                profile_photo, password_hash FROM customer_data WHERE customer_id = ? AND password_hash IS NOT NULL', [$_SESSION['customer_id']])->fetch();
         if ($row && hash_equals($_SESSION['customer_credential'], hash('sha256', $row['password_hash']))) {
             unset($row['password_hash']);
             $customer = $row;
@@ -154,13 +152,13 @@ function currentCustomer(): ?array
     return $customer;
 }
 
-/** A page of this site to return to after signing in, or null for anything else (no outside URLs). */
+// A page on this site to go to after sign-in, or null.
 function safeNext(mixed $next): ?string
 {
     return is_string($next) && preg_match('/\A[a-z]+\.(?:php|html)(?:\?[\w=&%.+-]*)?\z/', $next) ? $next : null;
 }
 
-/** The page saved for after sign-in (used once), or My Bookings. */
+// The saved page (used once), or My Bookings.
 function takeNext(): string
 {
     $next = safeNext($_SESSION['after_login'] ?? null);
@@ -168,7 +166,7 @@ function takeNext(): string
     return $next ?? 'bookings.php';
 }
 
-/** Signs the account in and returns the page to continue to. */
+// Signs in and returns the next page.
 function signInCustomer(array $account): string
 {
     session_regenerate_id(true);
@@ -187,7 +185,7 @@ const CUSTOMER_BOOKING_SQL = 'SELECT o.order_id, o.invoice_no, o.created_at, o.t
     LEFT JOIN departures d ON d.departure_id = o.departure_id
     WHERE o.customer_id = ?';
 
-/** Adds the payment summary (total, paid, balance, status, overdue) to a booking row. */
+// Adds total, paid, balance, status and overdue to a booking.
 function withPayment(array $booking): array
 {
     $booking['order_status'] = trim($booking['order_status']);
@@ -208,7 +206,7 @@ function customerBooking(PDO $db, string $customerId, ?string $orderId, bool $lo
     return $row ? withPayment($row) : null;
 }
 
-/** Passenger details stay editable until the day before departure. */
+// Passengers can be edited until the day before departure.
 function passengersEditable(array $booking): bool
 {
     return $booking['travel_date'] > bookingToday()->format('Y-m-d');

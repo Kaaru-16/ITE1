@@ -1,6 +1,5 @@
 <?php
-// Sign-in state for the static pages and the booking dialog: traveler name and email, the CSRF token,
-// and the add-ons the dialog can offer. GET only; nothing here changes data.
+// Sign-in state for static pages and the booking dialog. GET only.
 require_once dirname(__DIR__) . '/includes/customer.php';
 
 header('Content-Type: application/json; charset=UTF-8');
@@ -20,6 +19,7 @@ try {
         'signedIn' => $customer !== null,
         'name' => $customer['full_name'] ?? '',
         'email' => $customer['email'] ?? '',
+        'photo' => $customer['profile_photo'] ?? null,
         'csrf' => $_SESSION['csrf'],
         'addons' => BOOKING_ADDONS,
     ]);

@@ -19,7 +19,7 @@
     const paymentUrl = new URL(apiUrl);
     paymentUrl.searchParams.set("action", "payment_preference");
     const accountUrl = new URL("api/account.php", page);
-    // Booking needs a signed-in traveler; api/account.php also supplies the CSRF token and add-on prices.
+    // Booking needs sign-in; api/account.php also gives the CSRF token and add-ons.
     let account = { signedIn: false, addons: {} };
     const money = new Intl.NumberFormat("en-PH", { maximumFractionDigits: 2 });
     const philippinesDate = new Intl.DateTimeFormat("en", {
@@ -166,8 +166,8 @@
     const date = form.elements.date;
     const returnDateHint = form.querySelector("#inquiry-return-date");
     const email = form.elements.email;
-    emailField.suggest(email); // "Did you mean ...?" domain hint (js/email-field.js)
-    // Mobile number with calling code and flag (js/phone-field.js); its errors use this form's error lines.
+    emailField.suggest(email); // "Did you mean ...?" hint
+    // Mobile number field (js/phone-field.js).
     const mobile = phoneField(form.querySelector(".inquiry-phone-field"),
         { id: "inquiry-phone", label: "Mobile Number", boundary: form, showError: showFieldError });
     const { phone, code: phoneCode } = mobile;
@@ -207,7 +207,7 @@
             " down payment per traveler. Seats are confirmed after staff review.";
     }
 
-    // Sign-in links return the traveler to this page with the booking dialog open.
+    // Sign-in links come back with the dialog open.
     const returnPage = new URL(page);
     returnPage.searchParams.set("booking", "open");
     for (const link of dialog.querySelectorAll("[data-account-page]")) {
@@ -252,7 +252,7 @@
         addonsField.hidden = !addonsField.querySelector("input");
     }
 
-    // Chosen add-ons as [label, amount]; the server recalculates every price when the booking is saved.
+    // Chosen add-ons as [label, amount]; the server checks the prices.
     function addonLines(travelers) {
         return [...form.querySelectorAll('[name="addons"]:checked')].map(box => {
             const addon = account.addons[box.value];
@@ -405,7 +405,7 @@
         form.reset();
         form.elements.traveler.value = account.name || "";
         email.value = account.email || "";
-        form.elements.traveler.readOnly = email.readOnly = true; // the booking is billed to the signed-in account
+        form.elements.traveler.readOnly = email.readOnly = true; // billed to the signed-in account
         submitError.textContent = "";
         mobile.refresh();
         updateDateMinimum();

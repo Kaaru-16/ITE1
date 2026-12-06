@@ -1,5 +1,4 @@
-// Loads a server-rendered workspace page (departures, packages, passengers) into its section.
-// The server escapes every value; links and forms for the same page stay inside the section.
+// Loads a workspace page into its section; its links and forms stay there.
 export function bindFragmentView(view, page, route, label) {
     const endpoint = new URL(`../${page}`, import.meta.url);
     let pending = null;

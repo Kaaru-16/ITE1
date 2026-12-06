@@ -1,5 +1,4 @@
-/* Departure list shared by the Guild Portal (guild-portal/css/departures.css) and the public site (teyvat-site/css/account.css),
-   which set the --surface, --control, --line, --text, --muted and --gold colours. */
+/* Departure list for the Guild Portal and the public site; each sets the colour variables. */
 .departure-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; margin-bottom: 1rem; }
 .departure-filters, .departure-editor > form {
     display: grid;
@@ -54,7 +53,7 @@
 .departure-seats { display: inline-block; min-width: max-content; background: #24473d; color: #d3f8e9; border-radius: 999px; padding: .17rem .55rem; }
 .departure-seats[data-available=no] { background: #503525; color: #ffe1c7; }
 .departure-muted, .departure-empty { color: var(--muted); }
-/* Row actions stay on one line; a Delete button sits in its own form. */
+/* Row actions on one line */
 .departure-row-action { white-space: nowrap; }
 .departure-row-action form { display: inline-block; margin: 0; }
 @media (max-width: 36rem) { .departure-search { grid-column: 1 / -1; } }

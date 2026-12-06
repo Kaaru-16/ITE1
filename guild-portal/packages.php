@@ -1,5 +1,5 @@
 <?php
-// Director: Tour package CRUD (Create / Read / Update / Delete).
+// Director: tour packages (add, edit, delete).
 $fragmentRoute = 'packages';
 $handlePost = static function (PDO $db, array $input): string {
     return match ($input['action'] ?? 'save') {

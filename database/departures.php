@@ -9,7 +9,7 @@ function departureQuery(PDO $db, string $sql, array $parameters = []): PDOStatem
     return $stmt;
 }
 
-/** A database id (bookings, departures, staff): a positive whole number that fits BIGINT UNSIGNED, or null. */
+// A valid database id, or null.
 function departureId(mixed $value): ?string
 {
     return is_string($value) && preg_match('/\A[1-9][0-9]{0,19}\z/', $value)
@@ -61,7 +61,7 @@ function departureRows(PDO $db, array $filters, bool $staff): array
         }
     }
     if (!empty($filters['active_only'])) {
-        // Tranche 4: hide packages the Director has deactivated.
+        // Hide packages the Director has deactivated.
         $sql .= ' AND p.is_active = 1';
     }
     if (!empty($filters['available'])) {

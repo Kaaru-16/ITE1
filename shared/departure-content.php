@@ -13,8 +13,6 @@ $operations = $staffView && !empty($canViewOperations);
             </div>
             <?php if ($canManage): ?><a class="departure-button" href="departures.php?new=1#departure-editor">Add departure</a><?php endif; ?>
         </div>
-    <?php else: ?>
-        <p class="departure-intro">Browse scheduled trips across the seven nations and request seats for your group.</p>
     <?php endif; ?>
     <?php if ($notice !== ''): ?><p class="departure-notice" role="<?= http_response_code() >= 400 ? 'alert' : 'status' ?>"><?= departureEsc($notice) ?></p><?php endif; ?>
     <?php if ($canManage && $edit !== null): ?>

@@ -1,6 +1,5 @@
 <?php
-// Sends one test email to the account in C:/xampp/teyvat-travel/mail.php, to check the Gmail App Password:
-//   C:\xampp\php\php.exe tests\mail-check.php
+// Sends a test email to the account in mail.php. Run: C:\xampp\php\php.exe tests\mail-check.php
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
     exit;

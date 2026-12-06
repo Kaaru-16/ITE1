@@ -1,5 +1,5 @@
 <?php
-// Booking detail: invoice, countdowns and passenger records (Read / Update).
+// Booking detail: invoice, countdowns and passengers.
 require __DIR__ . '/includes/page.php';
 
 $customer = requireCustomer();
@@ -8,7 +8,7 @@ $orderId = departureId($_GET['ref'] ?? null);
 $booking = customerBooking(db(), $customerId, $orderId);
 if (!$booking) {
     http_response_code(404);
-    pageStart('Booking not found', 'My Bookings');
+    pageStart('Booking not found');
     echo '<p><a class="inquiry-status" href="bookings.php">&larr; Back to my bookings</a></p>';
     pageEnd();
     exit;
@@ -16,7 +16,7 @@ if (!$booking) {
 $self = 'booking.php?ref=' . $orderId;
 
 $errors = [];
-$failedForm = null; // passenger id (or "new") whose form is shown again with errors
+$failedForm = null; // passenger form to show again with errors
 $posted = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requirePost();
@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $db = db();
         $db->beginTransaction();
         try {
-            // Lock the booking so parallel submissions cannot exceed the number of travelers.
+            // Lock the booking so passengers can't exceed the travelers.
             $locked = customerBooking($db, $customerId, $orderId, true);
             $list = orderPassengers($locked['passengers']);
             $changed = passengersEditable($locked) && ($passengerId !== null || count($list) < (int) $locked['pax_number'])
@@ -70,7 +70,7 @@ function passengerForm(string $action, array $values, array $errors, ?string $pa
     return $html;
 }
 
-pageStart($booking['invoice_no'] ?? 'Booking ' . $orderId, $booking['package_name'] . ' · ' . $booking['order_status'], intro: PRICE_NOTE);
+pageStart($booking['invoice_no'] ?? 'Booking ' . $orderId, $booking['package_name'] . ' · ' . $booking['order_status'] . ' · ' . PRICE_NOTE);
 ?>
 <p><a class="inquiry-status" href="bookings.php">&larr; Back to my bookings</a></p>
 

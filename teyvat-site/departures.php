@@ -1,5 +1,5 @@
 <?php
-// Tour departures on the public site: the shared departure list (shared/departure-content.php) in the site's page frame.
+// Tour departures page (shared/departure-content.php).
 require __DIR__ . '/includes/page.php';
 require_once dirname(__DIR__) . '/database/departures.php';
 require_once dirname(__DIR__) . '/shared/departure-view.php';
@@ -15,7 +15,7 @@ try {
     $pdo = db();
     $nations = $pdo->query('SELECT nation_name FROM nations ORDER BY nation_name')->fetchAll(PDO::FETCH_COLUMN);
     $options = departureRows($pdo, ['active_only' => true], false);
-    // Packages the Director has deactivated are hidden from the public catalog.
+    // Hide deactivated packages.
     $departures = departureRows($pdo, $filters + ['active_only' => true], false);
     if (isset($_GET['reserve'])) {
         $id = departureId($_GET['reserve']);
@@ -30,7 +30,7 @@ try {
     $notice = 'Departure schedules are temporarily unavailable.';
 }
 
-// Choosing a departure opens the booking dialog (js/inquiry.js) for it.
-pageStart('Tour departures', 'Scheduled trips', styles: ['../shared/css/departures.css'], scripts: $reservation ? ['inquiry'] : []);
+// Choosing a departure opens the booking dialog.
+pageStart('Tour departures', 'Browse scheduled trips across the seven nations and request seats for your group.', styles: ['../shared/css/departures.css'], scripts: $reservation ? ['inquiry'] : []);
 require dirname(__DIR__) . '/shared/departure-content.php';
 pageEnd();

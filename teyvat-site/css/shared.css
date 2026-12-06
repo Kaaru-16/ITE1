@@ -120,7 +120,7 @@ dialog#booking-inquiry.inquiry-dialog .inquiry-panel h2,
 .nation-options a:nth-child(5) { background-image: url("../image/divider-5.svg"); }
 .nation-options a:nth-child(6) { background-image: url("../image/divider-6.svg"); }
 .nation-options a:nth-child(7) { background-image: url("../image/divider-7.svg"); }
-/* Sign in / My Bookings link at the right of the navigation, in the nation menu's panel style. */
+/* Sign in link at the top right */
 .account-link {
     position: absolute;
     top: clamp(16px, 3vw, 58px);
@@ -137,18 +137,31 @@ dialog#booking-inquiry.inquiry-dialog .inquiry-panel h2,
 }
 .account-link:hover, .account-link:focus-visible { color: #ffeeab; }
 @media (max-width: 1100px) { .account-link { position: static; display: block; width: max-content; margin: 0 auto 10px; } }
-/* Signed in, the link becomes a profile icon (js/account.js). Like the Guild Portal menu, the icon opens a panel around itself
-   with the traveler's name, their pages and Sign out. The panel uses the page's colours (css/account.css: dark or light on traveler
-   pages) and the booking card colours elsewhere. */
+/* Profile icon menu (js/account.js), like the Guild Portal's */
 .traveler-menu { position: absolute; top: clamp(12px, 2.4vw, 46px); right: 3.5%; width: 60px; height: 60px; }
-.traveler-box { position: absolute; top: -4px; right: -4px; display: flex; flex-direction: column; padding: 4px; border-radius: 14px; }
+.traveler-box {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    display: flex;
+    flex-direction: column;
+    padding: 4px;
+    border-radius: 14px;
+}
 .traveler-box.expanded {
     width: min(16rem, calc(100vw - 24px));
     background: var(--surface, #303233f5);
     box-shadow: 0 0 0 1px var(--line, #fff3), 0 12px 34px #0005;
     backdrop-filter: blur(16px);
 }
-.traveler-trigger { align-self: flex-end; padding: 4px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.traveler-trigger {
+    align-self: flex-end;
+    padding: 4px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+}
 .traveler-avatar {
     display: grid;
     place-items: center;
@@ -162,9 +175,25 @@ dialog#booking-inquiry.inquiry-dialog .inquiry-panel h2,
     box-shadow: 0 3px 8px #0006;
 }
 .traveler-trigger:hover .traveler-avatar { background: #ffe092; }
-.traveler-panel { display: flex; flex-direction: column; padding: 12px 8px 8px; color: var(--text, #fff); font: 500 14px/1.4 var(--body-copy); text-shadow: none; }
+.traveler-avatar:has(img) { overflow: hidden; background: transparent; }
+.traveler-avatar img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.traveler-panel {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 8px 8px;
+    color: var(--text, #fff);
+    font: 500 14px/1.4 var(--body-copy);
+    text-shadow: none;
+}
 .traveler-panel[hidden] { display: none; }
-.traveler-identity { display: grid; gap: 4px; margin-bottom: 10px; padding: 0 8px 14px; border-bottom: 1px solid var(--line, #fff3); overflow-wrap: anywhere; }
+.traveler-identity {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 10px;
+    padding: 0 8px 14px;
+    border-bottom: 1px solid var(--line, #fff3);
+    overflow-wrap: anywhere;
+}
 .traveler-identity strong { font: 700 17px/1.2 Lora, Georgia, serif; }
 .traveler-identity span, .traveler-theme { color: var(--muted, #cecece); font-size: 12px; }
 .traveler-link {
@@ -182,18 +211,46 @@ dialog#booking-inquiry.inquiry-dialog .inquiry-panel h2,
     text-align: start;
     cursor: pointer;
 }
-.traveler-link:hover, .traveler-link:focus-visible, .traveler-link[aria-current="page"] { background: var(--control, #ffffff14); color: var(--accent, #ffeeab); }
+.traveler-link:hover, .traveler-link:focus-visible, .traveler-link[aria-current="page"] {
+    background: var(--control, #ffffff14);
+    color: var(--accent, #ffeeab);
+}
 .traveler-link[aria-current="page"] { font-weight: 700; }
-.traveler-link svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.traveler-link svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
 .traveler-panel form, .traveler-theme { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line, #fff3); }
-/* Appearance: the Guild Portal's sun/moon theme switch (js/theme.js); the current theme's icon is gold. */
+
+/* Appearance switch (js/theme.js) */
 .traveler-theme { display: flex; align-items: center; justify-content: space-between; padding-inline: 8px; }
-.theme-switch { display: inline-flex; gap: 6px; padding: 4px 6px; border: 1px solid var(--line, #fff3); border-radius: 10px; background: #1e2530; cursor: pointer; }
-.theme-switch span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; }
+.theme-switch {
+    display: inline-flex;
+    gap: 6px;
+    padding: 4px 6px;
+    border: 1px solid var(--line, #fff3);
+    border-radius: 10px;
+    background: #1e2530;
+    cursor: pointer;
+}
+.theme-switch span {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+}
 .theme-switch img { width: 16px; height: 16px; object-fit: contain; }
-[data-theme="dark"] .theme-switch .moon-icon, [data-theme="light"] .theme-switch .sun-icon { background: #ffd054; }
+[data-theme="dark"] .theme-switch .moon-icon,
+[data-theme="light"] .theme-switch .sun-icon { background: #ffd054; }
 @media (max-width: 1100px) {
-    /* The icon takes the Sign in link's row above the navigation; the open panel is centred on it. */
+    /* The icon sits above the navigation, the panel centred on it */
     .traveler-menu { position: relative; top: auto; right: auto; width: 52px; height: 52px; margin: 0 auto 10px; }
     .traveler-avatar { width: 44px; height: 44px; font-size: 15px; }
     .traveler-box.expanded { right: 50%; translate: 50% 0; }

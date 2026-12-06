@@ -1,5 +1,5 @@
 <?php
-// Director: Passenger record management (Read / Update / Delete).
+// Director: passenger records (view, edit, delete).
 $fragmentRoute = 'passengers';
 $handlePost = static function (PDO $db, array $input): string {
     return match ($input['action'] ?? '') {

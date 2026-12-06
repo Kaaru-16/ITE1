@@ -1,20 +1,20 @@
-// Traveler pages' dark/light theme, like the Guild Portal's (guild-portal/js/theme.js). Loaded in <head> without defer, so the
-// saved theme applies before the page draws; the account menu's Appearance switch (.theme-switch, js/account.js) toggles it.
-(() => {
+// Dark/light theme for traveler pages, like guild-portal/js/theme.js. Loaded in <head>.
+// themeSwitch(button) makes the button switch it.
+window.themeSwitch = (() => {
     const root = document.documentElement;
-    const key = "traveler_theme";
     try {
-        root.dataset.theme = localStorage.getItem(key) === "light" ? "light" : "dark";
+        root.dataset.theme = localStorage.getItem("traveler_theme") === "light" ? "light" : "dark";
     } catch {
-        root.dataset.theme = "dark"; // browser storage blocked: the default theme still works
+        // The default theme still works when browser storage is blocked.
+        root.dataset.theme = "dark";
     }
-    document.addEventListener("click", event => {
-        if (!event.target.closest(".theme-switch")) return;
+
+    return button => button.addEventListener("click", () => {
         root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
         try {
-            localStorage.setItem(key, root.dataset.theme);
+            localStorage.setItem("traveler_theme", root.dataset.theme);
         } catch {
-            // Keep the chosen theme in this tab.
+            // Continue using the selected theme in this tab.
         }
     });
 })();

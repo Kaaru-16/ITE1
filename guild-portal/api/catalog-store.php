@@ -1,6 +1,5 @@
 <?php
-// Director-only package CRUD, departure deletion, passenger management and KPI queries.
-// Every statement is prepared with bound parameters; table and column names are never taken from input.
+// Director-only: packages, departures, passengers and KPIs.
 
 require_once dirname(__DIR__, 2) . '/database/departures.php';
 require_once dirname(__DIR__, 2) . '/database/passengers.php';
@@ -114,15 +113,14 @@ function deleteDeparture(PDO $db, mixed $value): string
     }
 }
 
-/** A Director passenger reference such as "123-2" (booking 123, passenger 2 of it) as [order id, passenger id], or null. */
+// "123-2" (booking 123, passenger 2) to [order id, passenger id], or null.
 function passengerRef(mixed $value): ?array
 {
     return is_string($value) && preg_match('/\A([1-9][0-9]{0,19})-([1-9][0-9]{0,8})\z/', $value, $parts)
         && departureId($parts[1]) !== null ? [$parts[1], $parts[2]] : null;
 }
 
-// shortcut: the search runs in PHP over every booking that has passengers. Fine for thousands of bookings;
-// move the filter into SQL with JSON_TABLE if this page slows down.
+// shortcut: searches every booking in PHP; move it to SQL (JSON_TABLE) if it gets slow.
 function passengerRows(PDO $db, array $filters): array
 {
     $sql = 'SELECT o.order_id, o.passengers, o.invoice_no, o.travel_date, o.order_status, o.pax_number,
@@ -155,7 +153,7 @@ function passengerRows(PDO $db, array $filters): array
     return $rows;
 }
 
-/** Replaces ($values) or removes (null) one passenger, with the booking row locked against parallel edits. */
+// Replaces ($values) or removes (null) a passenger, with the booking locked.
 function changePassenger(PDO $db, mixed $ref, ?array $values): string
 {
     [$orderId, $id] = passengerRef($ref) ?? [null, null];
@@ -187,7 +185,7 @@ function directorDeletePassenger(PDO $db, mixed $value): string
     return changePassenger($db, $value, null);
 }
 
-/** Live Director KPIs computed in one round trip. */
+// Director KPIs in one query.
 function directorKpis(PDO $db): array
 {
     $row = departureQuery($db, "SELECT

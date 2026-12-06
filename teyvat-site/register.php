@@ -7,7 +7,7 @@ if (currentCustomer()) redirect(takeNext());
 $errors = [];
 $values = ['full_name' => capitalizeWords(postText('full_name')), 'email' => strtolower(postText('email')),
     'phone_code' => postText('phoneCode') ?: '+63', 'phone' => postText('phone')];
-$phone = postedPhone(); // saved as one number, like bookings: "+639171234567"
+$phone = postedPhone(); // "+639171234567"
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requirePost();
     if ($nameError = fullNameError($values['full_name'])) $errors['full_name'] = $nameError;
@@ -23,8 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $db = db();
         $db->beginTransaction();
         try {
-            // An account is a customer row with a password. The locking read holds this email's rows (and the gap
-            // where a new one would go), so two sign-ups with one email cannot both succeed.
+            // Lock this email's rows so two sign-ups can't use it at once.
             $taken = departureQuery($db, 'SELECT 1 FROM customer_data WHERE customer_email = ? AND password_hash IS NOT NULL FOR UPDATE',
                 [$values['email']])->fetchColumn();
             if (!$taken) {
@@ -35,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $db->commit();
         } catch (PDOException $error) {
             $db->rollBack();
-            if ($error->getCode() !== '40001') throw $error; // deadlock: a parallel sign-up took this email first
+            if ($error->getCode() !== '40001') throw $error; // deadlock: another sign-up took this email
             $taken = true;
         }
         if (!$taken) {
@@ -56,7 +55,7 @@ pageStart('Create account', chrome: false);
         <?= csrfField() ?>
         <div class="inquiry-fields">
             <?= input('Full name', 'full_name', $values['full_name'], $errors, 'autocomplete="name" autocapitalize="words" data-capitalize maxlength="120" required', true) ?>
-            <?php // js/account.js sends the code (api/verify-email.php); the server only accepts an address verified in this session. ?>
+            <?php // js/account.js sends the code; the server checks it. ?>
             <div class="inquiry-field wide" data-email-verify data-verified="<?= $verified ? e($values['email']) : '' ?>">
                 <label for="email">Email</label>
                 <span class="account-inline">

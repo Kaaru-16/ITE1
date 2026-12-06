@@ -1,5 +1,5 @@
 <?php
-// Money, invoice and payment-balance rules shared by the public site and the Guild Portal.
+// Prices, invoices and payment balances (public site and Guild Portal).
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     http_response_code(404);
     exit;
@@ -7,15 +7,15 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
 
 require_once __DIR__ . '/departures.php';
 
-// Optional add-ons a customer can include on a booking invoice; order_details.addons stores the chosen codes.
-// shortcut: invoices read these prices every time, so changing one re-prices issued invoices. Store prices per booking first.
+// Add-ons a customer can pick; order_details.addons stores the codes.
+// shortcut: changing a price here also changes old invoices.
 const BOOKING_ADDONS = [
     'insurance' => ['label' => 'Travel insurance', 'price' => '750.00', 'per' => 'traveler'],
     'transfer' => ['label' => 'Airport transfer (round trip)', 'price' => '1200.00', 'per' => 'booking'],
     'photo' => ['label' => 'Guided photo package', 'price' => '2500.00', 'per' => 'booking'],
 ];
 
-/** Converts a DECIMAL string such as "12500.50" to integer cents without float rounding. */
+// "12500.50" to 1250050 cents, without float rounding.
 function paymentCents(string $amount): int
 {
     [$whole, $fraction] = array_pad(explode('.', $amount, 2), 2, '');
@@ -27,7 +27,7 @@ function paymentDecimal(int $cents): string
     return sprintf('%d.%02d', intdiv($cents, 100), $cents % 100);
 }
 
-/** Total, paid and balance for a booking; $snapshot is the stored invoice total when one exists. */
+// Total, paid and balance; uses the saved invoice total when there is one.
 function paymentTotals(?string $snapshot, string $rate, int $guests, int $paid, ?string $due, string $today): array
 {
     $total = $snapshot === null ? paymentCents($rate) * $guests : paymentCents($snapshot);
@@ -42,10 +42,7 @@ function paymentTotals(?string $snapshot, string $rate, int $guests, int $paid, 
     ];
 }
 
-/**
- * Invoice lines for a tour, group size and chosen add-ons.
- * Prices come from the database and BOOKING_ADDONS, never from the browser.
- */
+// Invoice lines for a tour, group size and add-ons. Prices never come from the browser.
 function invoiceLines(string $tour, string $rate, int $travelers, array $addonCodes): array
 {
     $lines = [['item_code' => 'tour', 'description' => $tour, 'quantity' => $travelers, 'unit_price' => $rate]];
@@ -71,7 +68,7 @@ function invoiceNumber(string $orderId): string
     return 'INV-' . bookingToday()->format('Ymd') . '-' . str_pad($orderId, 6, '0', STR_PAD_LEFT);
 }
 
-/** Payment deadline: seven days after booking, but no later than the day before departure. */
+// Pay within 7 days, but no later than the day before departure.
 function paymentDeadline(string $departureDate): string
 {
     $today = bookingToday();
@@ -84,7 +81,7 @@ function tourDescription(string $package, ?string $tourCode, string $start, ?str
     return $tourCode ? "$package · $tourCode ($start to $end)" : "$package tour package (departing $start)";
 }
 
-/** A stored booking's invoice: the tour at its booked rate plus its add-ons, each with its amount. */
+// Invoice lines of a saved booking.
 function bookingInvoiceLines(array $booking): array
 {
     $lines = invoiceLines(tourDescription($booking['package_name'], $booking['tour_code'], $booking['travel_date'], $booking['end_date']),

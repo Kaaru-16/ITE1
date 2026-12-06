@@ -1,5 +1,5 @@
-// Read-only HTTP check of the project on XAMPP Apache: pages, assets, API responses and hidden files.
-// Run: node tests/smoke.cjs   (set TEYVAT_URL to check another address)
+// Read-only check of the site on XAMPP: pages, assets, APIs and hidden files.
+// Run: node tests/smoke.cjs (TEYVAT_URL for another address)
 const assert = require('node:assert/strict');
 
 const root = process.env.TEYVAT_URL || 'http://localhost/ITelect/ITE1/';
