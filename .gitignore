@@ -1,3 +1,6 @@
 .env
 .vscode/
 config/super_sercet.php
+database/config/db.php
+database/config/mail.php
+database/config/mail-log.txt

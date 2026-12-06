@@ -8,10 +8,10 @@ $configPath = getenv("TEYVAT_DB_CONFIG");
 if (!$configPath) {
     $configPath = getenv("TEYVAT_PUBLIC_DEPLOYMENT") === "1"
         ? dirname(__DIR__, 2) . "/teyvat-db.php"
-        : "C:/xampp/teyvat-travel/db.php";
+        : __DIR__ . "/config/db.php";
 }
 
-// The settings stay outside the project, so each computer needs its own copy.
+// The settings ship with the project (database/config), so a copy runs as is.
 if (!is_readable($configPath)) {
     throw new RuntimeException("The database settings file $configPath is missing on this computer.");
 }
@@ -40,9 +40,15 @@ if (!empty($config["ca"])) {
     $options[$sslVerify] = true;
 }
 
-$pdo = new PDO(
-    "mysql:host={$config['host']};port={$config['port']};dbname={$config['database']};charset=utf8mb4",
-    $config["username"],
-    $config["password"],
-    $options
-);
+try {
+    $pdo = new PDO(
+        "mysql:host={$config['host']};port={$config['port']};dbname={$config['database']};charset=utf8mb4",
+        $config["username"],
+        $config["password"],
+        $options
+    );
+} catch (PDOException $error) {
+    // 2002: no answer from the server, so this network or the Aiven IP allowlist blocks it.
+    if (!str_contains($error->getMessage(), "[2002]")) throw $error;
+    throw new RuntimeException("This computer cannot reach the database server on port {$config['port']}. Its network or firewall blocks that port, or the database's allowed IP list does not include this computer.", 0, $error);
+}

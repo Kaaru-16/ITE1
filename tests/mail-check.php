@@ -6,7 +6,7 @@ if (PHP_SAPI !== 'cli') {
 }
 require dirname(__DIR__) . '/shared/mailer.php';
 
-$to = (require getenv('TEYVAT_MAIL_CONFIG') ?: 'C:/xampp/teyvat-travel/mail.php')['username'];
+$to = (require mailConfigPath())['username'];
 try {
     $result = sendMail($to, 'Teyvat Travel mail check', "Sign-up verification emails can be sent from this account.\n\nTeyvat Travel Services");
     echo $result === 'sent' ? "Sent a test email to $to. Check its inbox.\n" : "No App Password in mail.php yet, so the message went to mail-log.txt.\n";

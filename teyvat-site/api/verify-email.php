@@ -27,7 +27,7 @@ try {
         if ($error = signUpEmailError($email)) verifyReply(422, $error);
         $logged = sendEmailCode($email) === 'logged';
         verifyReply(200, $logged
-            ? 'Email sending is not set up yet, so the code was written to mail-log.txt (see C:/xampp/teyvat-travel).'
+            ? 'Email sending is not set up yet, so the code was written to mail-log.txt (see database/config).'
             : "We sent a 6-digit code to $email. It expires in " . EMAIL_CODE_MINUTES . ' minutes.', ['logged' => $logged]);
     }
     if (($input['action'] ?? '') === 'confirm') {

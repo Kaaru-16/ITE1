@@ -1,15 +1,20 @@
 <?php
-// Sends plain-text email over SMTP (Gmail). Settings: C:/xampp/teyvat-travel/mail.php.
+// Sends plain-text email over SMTP (Gmail). Settings: database/config/mail.php.
 // Without a password there, emails go to mail-log.txt (for local tests).
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     http_response_code(404);
     exit;
 }
 
+function mailConfigPath(): string
+{
+    return getenv('TEYVAT_MAIL_CONFIG') ?: dirname(__DIR__) . '/database/config/mail.php';
+}
+
 // Returns 'sent', or 'logged' when no mail account is set. Throws on failure.
 function sendMail(string $to, string $subject, string $text): string
 {
-    $configPath = getenv('TEYVAT_MAIL_CONFIG') ?: 'C:/xampp/teyvat-travel/mail.php';
+    $configPath = mailConfigPath();
     $config = is_readable($configPath) ? require $configPath : [];
     $password = str_replace(' ', '', $config['password'] ?? ''); // App Passwords are shown with spaces
     if ($password === '') {
