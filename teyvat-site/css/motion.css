@@ -1,0 +1,66 @@
+/* Public site motion: page entrance, scroll reveals, parallax and hover. The header keeps its own look. */
+/* Easings and the shared keyframes come from ../shared/css/motion.css. */
+
+@media (prefers-reduced-motion: no-preference) {
+    /* Page entrance: hero copy, then the hero art. */
+    :is(.discovery-copy > *, .scene-copy > *, .scene-pricing, .scene-stops, .scene-actions) {
+        animation: rise 900ms var(--ease-out) backwards;
+    }
+    :is(.discovery-copy, .scene-copy) > :nth-child(1) { animation-delay: 150ms; }
+    :is(.discovery-copy, .scene-copy) > :nth-child(2) { animation-delay: 300ms; }
+    :is(.discovery-copy, .scene-copy) > :nth-child(3) { animation-delay: 450ms; }
+    .scene-pricing { animation-delay: 550ms; }
+    .scene-stops { animation-delay: 650ms; }
+    .scene-actions { animation-delay: 750ms; }
+    .discovery-hero { animation: fade 900ms ease backwards; }
+    .companion { --pop-tilt: 4deg; animation: pop-in 1300ms var(--spring) 350ms backwards; }
+    .scene-art { animation: settle 1800ms var(--ease-out) backwards; }
+
+    /* Hover: lift buttons, zoom card and gallery art, nudge arrows. */
+    @media (hover: hover) {
+        :is(.journey-button, .booking-button, .package-details-link, .text-link) {
+            transition: translate 220ms ease, box-shadow 220ms ease, background-color 220ms ease, color 200ms ease;
+        }
+        :is(.journey-button, .booking-button, .package-details-link, .text-link):hover {
+            translate: 0 -3px;
+            box-shadow: 0 10px 22px #0005, 0 0 0 3px #ffe8a040;
+        }
+        :is(.card-art, .journey-photo) img { transition: scale 700ms var(--ease-out); }
+        :is(.card:hover .card-art, .journey-places figure:hover .journey-photo) img { scale: 1.07; }
+        .card .arrow { transition: translate 250ms ease; }
+        .card:hover .arrow { translate: 3px -3px; }
+        .journey-photo { transition: box-shadow 300ms ease; }
+        .journey-places figure:hover .journey-photo { box-shadow: 0 12px 24px #0007, 0 0 0 2px #ffe8a0b3; }
+    }
+
+    /* Scroll reveals and parallax, driven by the scroll position itself. */
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+        :is(.section-head, .card, .card-note, .guild-story h2, .story-panel, .guild-founder, .faq-intro, .faq-item,
+            .journey-gallery h2, .journey-places figure, .journey-day, .package-inclusions, .reference-footer > *) {
+            animation: reveal linear backwards;
+            animation-timeline: view();
+            animation-range: entry 0% cover calc(22% + var(--lag, 0%));
+        }
+        /* Later columns arrive a little after the first. */
+        :is(.card, .faq-item, .journey-places figure):nth-child(3n + 2) { --lag: 5%; }
+        :is(.card, .faq-item, .journey-places figure):nth-child(3n) { --lag: 10%; }
+        .reference-footer > :nth-child(2) { --lag: 4%; }
+        .reference-footer > :nth-child(3) { --lag: 8%; }
+
+        /* Paimon drifts up and the nation art drifts down as the hero scrolls away. */
+        .companion {
+            animation: pop-in 1300ms var(--spring) 350ms backwards, drift-up linear both;
+            animation-timeline: auto, scroll();
+            animation-range: normal, 0 100vh;
+        }
+        .scene-art img {
+            animation: drift-down linear both;
+            animation-timeline: scroll();
+            animation-range: 0 100vh;
+        }
+    }
+}
+
+@keyframes settle { from { opacity: .4; scale: 1.08; } }
+@keyframes drift-up { to { translate: 0 -14vh; } }
+@keyframes drift-down { to { translate: 0 18vh; } }

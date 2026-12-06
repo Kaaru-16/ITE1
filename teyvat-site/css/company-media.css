@@ -1,4 +1,4 @@
-@import url("shared-media.css");
+@import url("shared-media.css?v=4");
 
 @media (min-width: 1101px) {
     /* Company frame measurements, scaled from the 1920px design. */
@@ -89,7 +89,8 @@
     .reference-footer img { width: 9.7917vw; }
     .footer-policies { margin-left: 4.27vw; padding-left: 6.51vw; width: 26.15vw; }
     .story-scenery { min-height: calc(100% + 2.601vw); mask-size: 100vw calc(100% + 12vw); }
-    .guild-story { height: 56.9271vw; padding-top: 10.9896vw; }
+    /* The story's own top space clears the header, so its link lands with the section at the top. */
+    .guild-story { height: 56.9271vw; padding-top: 10.9896vw; scroll-margin-top: calc(-1 * var(--header-space)); }
     .guild-story h2 { margin-left: 6.25%; margin-bottom: 3.24vw; font-size: 5vw; line-height: .987; text-align: left; }
     .story-panel, .story-panel.director { margin-left: 6.25%; margin-bottom: 2.65625vw; }
     .story-panel {
@@ -147,7 +148,7 @@
     .landing-page .faq-item p { font-size: 15px; line-height: 1.45; }
     .reference-footer { flex-wrap: wrap; padding: 35px 7%; gap: 25px; font-size: 12px; }
     .reference-footer img { width: 100px; }
-    .story-world { background: #21446a; overflow: hidden; }
+    .story-world { background: #21446a; overflow: clip; }
     .story-scenery { inset: 0; width: 100%; height: 100%; mask: none; filter: blur(2px); opacity: .8; }
     .story-scenery img { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 75% center; }
     .footer-policies { font-size: 12px; gap: 14px; padding: 15px 0 15px 25px; }

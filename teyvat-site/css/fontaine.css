@@ -22,7 +22,7 @@
 }
 /* Preserve image proportions inside the Figma crop. */
 .scene-art {
-    overflow: hidden;
+    overflow: clip;
     /* CSS fades also work when opening the HTML directly. */
     mask: linear-gradient(#000 62%, transparent) -1.6667vw -5.0521vw / 107.1875vw 60.3125vw no-repeat;
 }

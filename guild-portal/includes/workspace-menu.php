@@ -9,7 +9,7 @@ $workspaceLinks = [
     ['Account Settings', 'profileView', false, '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>'],
 ];
 ?>
-<aside id="workspaceSidebar" class="workspace-sidebar hidden" aria-label="Guild Portal navigation">
+<aside id="workspaceSidebar" class="workspace-sidebar profile-menu hidden" aria-label="Guild Portal navigation">
     <button id="workspaceAccount" class="sidebar-trigger" type="button" aria-label="Open workspace menu" aria-expanded="false" aria-controls="workspaceMenu">
         <span id="workspaceAvatar" class="avatar-circle" aria-hidden="true"></span>
     </button>

@@ -1,0 +1,199 @@
+/* Profile menu, avatar and photo editor: one look for the Guild Portal, the traveler pages and the public site menu. */
+/* Each site only places the menu (guild-portal/css/portal-layout.css, teyvat-site/css/shared.css and account.css). */
+/* The colours are the Guild Portal's; its Account Settings and the signed-in traveler pages use them too (shared/css/card.css). */
+:is(.profile-menu, .profile-photo-field, .profile-grid, .traveler-page) {
+    --profile-surface: #131b26;
+    --profile-line: #ffffff17;
+    --profile-text: #f3f4f6;
+    --profile-muted: #c3cdd9;
+    --profile-label: #e2e8ef;
+    --profile-hover: #ffffff0a;
+    --profile-pill: #2b3848;
+    --profile-pill-ink: #e4ebf3;
+    --profile-pill-line: transparent;
+    --profile-input: #434646;
+    --profile-outline: #516175;
+    --profile-divider: #394a5d;
+    --profile-accent: #93c5fd;
+    --profile-gold: #fcd34d;
+    --profile-action: #ffd054;
+    --profile-action-hover: #ffe08a;
+    --profile-action-ink: #0a131d;
+}
+[data-theme="light"] :is(.profile-menu, .profile-photo-field, .profile-grid, .traveler-page) {
+    --profile-surface: #fff;
+    --profile-line: #0f172a1f;
+    --profile-text: #0f172a;
+    --profile-muted: #475569;
+    --profile-label: #33485e;
+    --profile-hover: #0f172a0a;
+    --profile-pill: #e1e7ee;
+    --profile-pill-ink: #26394f;
+    --profile-pill-line: #859ab2b0;
+    --profile-input: #f5f8fc;
+    --profile-outline: #a1afc0;
+    --profile-divider: #d6e0eb;
+    --profile-accent: #2563eb;
+    --profile-gold: #f59e0b;
+    --profile-action: #14243a;
+    --profile-action-hover: #263f5e;
+    --profile-action-ink: #f8fafd;
+}
+
+/* Photo or initials in a gold circle. */
+.avatar-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 50%;
+    background: #ffd054;
+    color: #111827;
+    font-weight: 700;
+}
+.avatar-circle:has(img) { background: transparent; }
+.avatar-circle img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Menu: the icon opens a panel with the name, links, Appearance and Sign out. */
+.profile-menu { padding: 4px; color: var(--profile-text); font: 500 16px "Inter Tight", Arial, sans-serif; font-synthesis: none; text-shadow: none; }
+.profile-menu.expanded {
+    display: flex;
+    flex-direction: column;
+    width: min(16rem, calc(100vw - 24px));
+    border-radius: 14px;
+    background: var(--profile-surface);
+    box-shadow: 0 0 0 1px var(--profile-line), 0 12px 34px #0005;
+}
+.sidebar-trigger { align-self: flex-end; padding: 4px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.sidebar-trigger .avatar-circle { width: 60px; height: 60px; font-size: 16px; }
+.sidebar-trigger .avatar-circle img { scale: 1.08; }
+.sidebar-menu { flex: 1; display: flex; flex-direction: column; padding: 12px 8px 8px; }
+.sidebar-menu[hidden] { display: none; }
+.sidebar-identity {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 10px;
+    padding: 0 8px 14px;
+    border-bottom: 1px solid var(--profile-line);
+    overflow-wrap: anywhere;
+}
+.sidebar-identity span, .sidebar-footer > span { color: var(--profile-muted); font-size: 12px; }
+.sidebar-links { display: grid; gap: 3px; }
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--profile-text);
+    font: inherit;
+    font-size: 13px;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+}
+.sidebar-link:hover { background: var(--profile-hover); }
+.sidebar-link[aria-current="page"] { border-color: var(--profile-pill-line); background: var(--profile-pill); color: var(--profile-pill-ink); font-weight: 650; }
+.sidebar-link svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.sidebar-footer { display: grid; justify-items: start; gap: 8px; margin-top: auto; padding-block: 16px 4px; }
+.sidebar-footer > span, .sidebar-footer .theme-switch { margin-inline-start: 8px; }
+.sidebar-footer form { width: 100%; margin: 0; }
+.sidebar-footer .sidebar-link { border-top-color: var(--profile-line); }
+.profile-menu .theme-switch { border-color: var(--profile-line); }
+:is([data-theme="dark"] .profile-menu .moon-icon, [data-theme="light"] .profile-menu .sun-icon) { background: var(--profile-gold); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .sidebar-trigger .avatar-circle { transition: translate 150ms ease; }
+    .sidebar-trigger:hover .avatar-circle { translate: 0 -2px; }
+}
+
+/* Photo editor: choose, crop to a circle, or remove (guild-portal/js/account-settings.js, teyvat-site/js/profile-photo.js). */
+.profile-photo-field > label { display: block; margin-bottom: 7px; }
+:is(.profile-photo-row, .profile-photo-hint, .profile-photo-actions, .profile-photo-editor) { font-family: "Inter Tight", Arial, sans-serif; line-height: normal; }
+.profile-photo-row { display: flex; align-items: center; gap: 10px; }
+.profile-photo-row .avatar-circle { width: 44px; height: 44px; font-size: 14px; }
+.profile-photo-field .profile-photo-row input {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px;
+    border: 1px solid var(--profile-outline);
+    border-radius: 12px;
+    background: var(--profile-input);
+    color: var(--profile-text);
+    font: 500 14px "Inter Tight", Arial, sans-serif;
+}
+.profile-photo-row input::file-selector-button {
+    margin-inline-end: 8px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--profile-pill);
+    color: var(--profile-pill-ink);
+    font: inherit;
+    cursor: pointer;
+}
+.profile-photo-field .profile-photo-hint { margin: 8px 0 0; color: var(--profile-muted); font-size: 12.5px; font-weight: 500; }
+.profile-photo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.profile-photo-actions:not(:has(button:not(.hidden, [hidden]))) { display: none; }
+.profile-photo-field :is(.profile-photo-actions, .profile-crop-controls) button {
+    padding: 7px 13px;
+    border: 1px solid var(--profile-line);
+    border-radius: 8px;
+    background: #131b26bf;
+    color: #f3f4f6;
+    font: 500 12px "Inter Tight", Arial, sans-serif;
+    cursor: pointer;
+}
+.profile-photo-field :is(.profile-photo-actions, .profile-crop-controls) button:hover { border-color: var(--profile-gold); }
+[data-theme="light"] .profile-photo-field :is(.profile-photo-actions, .profile-crop-controls) button { color: #fff; }
+.profile-photo-field .profile-photo-actions button[hidden] { display: none; }
+.profile-photo-editor {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    min-width: 0;
+    margin: 14px 0 0;
+    padding: 14px;
+    border: 1px solid var(--profile-divider);
+    border-radius: 12px;
+}
+.profile-photo-editor[hidden] { display: none; }
+.profile-photo-editor legend { padding-inline: 6px; color: var(--profile-text); font-size: 13px; font-weight: 500; }
+.profile-photo-editor canvas {
+    display: block;
+    width: 112px;
+    max-width: 100%;
+    height: auto;
+    margin-inline: auto;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--profile-outline);
+}
+.profile-crop-controls { flex: 1 1 10rem; min-width: 0; }
+.profile-photo-field .profile-crop-controls label { display: block; margin: 0; color: var(--profile-label); font-size: 13px; font-weight: 500; }
+.profile-photo-field .profile-crop-controls input[type="range"] {
+    display: block;
+    width: 100%;
+    margin: 0 0 4px;
+    height: 24px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    accent-color: var(--profile-accent);
+}
+.profile-photo-field .profile-crop-controls button { margin-top: 6px; }

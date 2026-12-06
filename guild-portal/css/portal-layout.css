@@ -203,11 +203,16 @@
     --workspace-placeholder: #33485e;
 }
 
+/* The header stays on top, see-through, while the page scrolls under it. */
 #topNav {
+    position: sticky;
+    top: 0;
+    z-index: 11;
     min-height: 82px;
     padding: 12px var(--workspace-gutter);
     gap: 12px;
 }
+html:has(body.workspace-mode) { scroll-padding-top: 96px; }
 
 #topNav .nav-left {
     flex-wrap: nowrap;
@@ -248,8 +253,7 @@
     padding-right: max(18px, calc(var(--workspace-gutter) - 24px));
 }
 
-.figma-workspace .page-title { font-size: clamp(30px, 3.25vw, 44px); line-height: 1.27; }
-.figma-workspace .page-subtitle { margin-top: 7px; font-size: 16px; line-height: 19px; color: var(--text-primary); }
+.figma-workspace .page-subtitle { color: var(--text-primary); }
 .figma-workspace .panel-card { border-color: var(--workspace-outline); border-radius: 20px; }
 
 #staffQueueView .section-header { margin-bottom: 24px; }
@@ -298,13 +302,13 @@
 #staffQueueView col:nth-child(7) { width: 15.53%; }
 #staffQueueView col:nth-child(8) { width: 9.63%; }
 #staffQueueView .data-table th { height: 40px; font-size: 14px; white-space: nowrap; }
-:is(#staffQueueView, #paymentFollowUps) .data-table thead th {
+:is(#staffQueueView, #paymentFollowUps) .data-table thead th, #packageInventoryView thead th {
     position: sticky;
     top: 0;
     z-index: 1;
     background: #253344;
 }
-[data-theme="light"] :is(#staffQueueView, #paymentFollowUps) .data-table thead th { background: #e0e8f2; }
+[data-theme="light"] :is(:is(#staffQueueView, #paymentFollowUps) .data-table, #packageInventoryView) thead th { background: #e0e8f2; }
 #staffQueueView .data-table td { height: 57px; }
 #staffQueueView .data-table :is(td, th) { padding: 6px 10px 6px 0; border-color: var(--workspace-divider); overflow-wrap: anywhere; }
 #staffQueueView .data-table :is(td, th):first-child { padding-left: 24px; }
@@ -390,6 +394,27 @@
 #reviewCapacity:empty { display: none; }
 #reviewDepartureField[hidden], #emptyPaymentFollowUps[hidden] { display: none; }
 #paymentFollowUps .table-responsive { max-block-size: min(58dvh, 28rem); }
+
+/* Admin overview fits one screen: counts in one row, calendar beside the totals and payments. */
+#adminDashboardView .section-header > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+#adminDashboardView .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 16px; margin-bottom: 16px; }
+#adminDashboardView .admin-side .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); margin: 0; }
+#adminDashboardView .kpi-card { padding: 16px 22px; }
+#adminDashboardView .kpi-label { margin-bottom: 6px; }
+#adminDashboardView .admin-main-grid { align-items: stretch; gap: 16px; }
+#adminDashboardView .admin-side { display: flex; flex-direction: column; gap: 16px; }
+@media (min-width: 961px) {
+    /* The overview reaches the window bottom; calendar weeks share the height and the side column follows it. */
+    .app-workspace:has(#adminDashboardView:not(.hidden)) { display: flex; flex-direction: column; min-height: calc(100dvh - 82px); padding-bottom: 36px; }
+    #adminDashboardView { display: flex; flex: 1; flex-direction: column; }
+    #bookingCalendar { display: flex; flex-direction: column; }
+    #adminDashboardView .admin-main-grid { flex: 1; grid-template-columns: minmax(0, 44fr) minmax(0, 56fr); }
+    #adminDashboardView .calendar-grid { flex: 1; grid-auto-rows: minmax(52px, 1fr); }
+    #adminDashboardView .cal-day { min-height: 0; }
+    #adminDashboardView .admin-side { contain: size; }
+    #paymentFollowUps { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+    #paymentFollowUps .table-responsive { flex: 1; min-height: 0; max-block-size: none; }
+}
 #paymentFollowUps .table-responsive[hidden] { display: none; }
 #paymentFollowUps .data-table { min-width: 36rem; }
 #paymentFollowUps .data-table :is(th, td) { padding: 9px 8px; overflow-wrap: anywhere; }
@@ -458,127 +483,9 @@
     #bookingPayments [data-payment-due-form]:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
 }
 
-.workspace-sidebar {
-    position: fixed;
-    z-index: 12;
-    inset: 12px 12px auto auto;
-    padding: 4px;
-}
-
-.workspace-sidebar.expanded {
-    display: flex;
-    flex-direction: column;
-    width: min(16rem, calc(100vw - 24px));
-    bottom: 12px;
-    background: var(--bg-card-solid);
-    border-radius: 14px;
-    box-shadow: 0 0 0 1px var(--border-subtle), 0 12px 34px #0005;
-    overflow: auto;
-}
-
-.sidebar-trigger {
-    align-self: flex-end;
-    background: transparent;
-    border: 0;
-    border-radius: 50%;
-    padding: 4px;
-    cursor: pointer;
-}
-
-.sidebar-trigger .avatar-circle,
-.profile-photo-row .avatar-circle {
-    flex-shrink: 0;
-    width: 44px;
-    height: 44px;
-    overflow: hidden;
-    background: #ffd054;
-    color: #111827;
-    font-size: 14px;
-}
-
-.sidebar-trigger .avatar-circle {
-    width: 60px;
-    height: 60px;
-    border: 0;
-    box-shadow: none;
-    font-size: 16px;
-}
-
-.sidebar-trigger .avatar-circle:has(img) { background: transparent; }
-.avatar-circle img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.sidebar-trigger .avatar-circle img { scale: 1.08; }
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .sidebar-trigger .avatar-circle { transition: translate 150ms ease; }
-    .sidebar-trigger:hover .avatar-circle { translate: 0 -2px; }
-}
-
-.sidebar-menu {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    padding: 12px 8px 8px;
-}
-
-.sidebar-identity {
-    display: grid;
-    gap: 4px;
-    padding: 0 8px 14px;
-    margin-bottom: 10px;
-    border-bottom: 1px solid var(--border-subtle);
-    overflow-wrap: anywhere;
-}
-
-.sidebar-identity span,
-.sidebar-footer > span { color: var(--text-secondary); font-size: 12px; }
-.sidebar-links { display: grid; gap: 3px; }
-
-.sidebar-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    min-height: 44px;
-    padding: 8px;
-    border: 1px solid transparent;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--text-primary);
-    font: inherit;
-    font-size: 13px;
-    text-align: start;
-    text-decoration: none;
-    cursor: pointer;
-}
-
-.sidebar-link:hover { background: var(--bg-row-hover); }
-.sidebar-link[aria-current="page"] {
-    background: var(--neutral-pill);
-    color: var(--neutral-ink);
-    border-color: var(--neutral-border);
-    font-weight: 650;
-}
-
-.sidebar-link svg {
-    width: 18px;
-    height: 18px;
-    flex: none;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.sidebar-footer {
-    margin-top: auto;
-    display: grid;
-    justify-items: start;
-    gap: 8px;
-    padding-block: 16px 4px;
-}
-.sidebar-footer > span, .sidebar-footer .theme-switch { margin-inline-start: 8px; }
-.sidebar-footer .sidebar-link { border-top-color: var(--border-subtle); }
+/* The workspace menu stays at the top right and fills the window height when open; its look is in shared/css/profile.css. */
+.workspace-sidebar { position: fixed; z-index: 12; inset: 12px 12px auto auto; }
+.workspace-sidebar.expanded { bottom: 12px; overflow: auto; }
 
 #profileView {
     max-width: 78rem;
@@ -596,81 +503,13 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding: clamp(18px, 2vw, 28px);
-    box-shadow: 0 4px 12px #0a111d33;
 }
 
 .password-panel > .alert-box { margin: 10px 0 0; }
 
-.profile-grid .card-heading {
-    margin-bottom: 20px;
-    font-size: clamp(20px, 2vw, 25px);
-}
-
-.profile-grid .form-group label { color: var(--workspace-placeholder); }
-.profile-grid .form-group input {
-    min-height: 44px;
-    border-radius: 12px;
-    background-color: var(--workspace-input);
-    border-color: var(--workspace-outline);
-}
-.profile-grid .form-group input:focus-visible {
-    outline: 2px solid var(--blue-accent);
-    outline-offset: 2px;
-}
-.profile-grid .password-field input { padding-inline-end: 50px; }
-
-.profile-actions {
-    margin-top: auto;
-    padding-top: 16px;
-    border-top: 1px solid var(--workspace-divider);
-}
-
-.profile-actions .btn-gold-full { min-height: 46px; margin-top: 0; }
-.profile-photo-row { display: flex; align-items: center; gap: 10px; }
-.profile-photo-row input { min-width: 0; padding: 6px; }
-.profile-photo-row input::file-selector-button {
-    margin-inline-end: 8px;
-    padding: 6px 8px;
-    border: 0;
-    border-radius: 5px;
-    background: var(--neutral-pill);
-    color: var(--neutral-ink);
-    cursor: pointer;
-}
-#profilePhotoHint { margin: 8px 0 0; }
-.profile-photo-actions:not(:has(button:not(.hidden))) { display: none; }
-.profile-photo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.profile-photo-editor {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
-    min-width: 0;
-    margin-top: 14px;
-    padding: 14px;
-    border: 1px solid var(--workspace-divider);
-    border-radius: 12px;
-}
-.profile-photo-editor legend { padding-inline: 6px; font-size: 13px; }
-#profileCropPreview {
-    display: block;
-    width: 112px;
-    max-width: 100%;
-    height: auto;
-    margin-inline: auto;
-    border-radius: 50%;
-    box-shadow: 0 0 0 1px var(--workspace-outline);
-}
-.profile-crop-controls { flex: 1 1 10rem; min-width: 0; }
-.profile-crop-controls label { margin-bottom: 0; }
-.profile-grid .profile-crop-controls input[type="range"] {
-    height: 24px;
-    min-height: 0;
-    padding: 0;
-    accent-color: var(--blue-accent);
-}
-.profile-crop-controls button { margin-top: 6px; }
+/* Card, field and button look: shared/css/card.css. */
+.profile-grid .card-heading { margin-bottom: 20px; }
+.profile-actions { margin-top: auto; }
 #staffManagementView .section-header > button { flex-shrink: 0; min-height: 44px; }
 [data-theme="light"] :is(#profileView, #staffManagementView) .alert-box {
     background: #fff1f1;

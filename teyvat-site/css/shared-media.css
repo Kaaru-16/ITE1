@@ -1,3 +1,4 @@
+@import url("motion.css?v=3");
 /* Shared navigation at desktop, tablet and phone sizes. */
 @media (min-width: 1101px) {
     .guild-nav { width: 50.1%; max-width: none; margin-left: 24.6354%; gap: 0; grid-template-columns: 22.292vw 10.938vw 13.594vw auto; padding-top: 2.2917vw; font-size: 1.0417vw; }

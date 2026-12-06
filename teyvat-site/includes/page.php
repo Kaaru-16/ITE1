@@ -184,13 +184,16 @@ function pageStart(string $title, string $subtitle = '', bool $chrome = true, ar
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title) ?> | Teyvat Travel Services</title>
     <link rel="icon" href="image/site-icon.png" type="image/png">
-    <link rel="stylesheet" href="css/company.css?v=9">
-    <link rel="stylesheet" href="css/company-media.css">
+    <link rel="stylesheet" href="css/company.css?v=<?= $version('css/company.css') ?>">
+    <link rel="stylesheet" href="css/company-media.css?v=<?= $version('css/company-media.css') ?>">
     <link rel="stylesheet" href="css/inquiry.css?v=13">
 <?php foreach ($styles as $style): ?>
     <link rel="stylesheet" href="<?= e($style) ?>?v=<?= $version($style) ?>">
 <?php endforeach; ?>
+    <link rel="stylesheet" href="../shared/css/motion.css?v=<?= $version('../shared/css/motion.css') ?>">
     <link rel="stylesheet" href="css/account.css?v=<?= $version('css/account.css') ?>">
+    <link rel="stylesheet" href="../shared/css/profile.css?v=<?= $version('../shared/css/profile.css') ?>">
+    <link rel="stylesheet" href="../shared/css/card.css?v=<?= $version('../shared/css/card.css') ?>">
 <?php if ($chrome): ?>
     <script src="js/theme.js?v=<?= $version('js/theme.js') ?>"></script>
 <?php endif; ?>

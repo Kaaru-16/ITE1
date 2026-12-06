@@ -345,19 +345,6 @@ body.workspace-mode .app-bg { opacity: 1; }
     color: #141B26;
 }
 
-.avatar-circle {
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
-    background: var(--gold);
-    color: #111827;
-    font-weight: 700;
-    font-size: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
 .btn-ghost-sm {
     background: rgba(19, 27, 38, 0.75);
     border: 1px solid var(--border-subtle);
@@ -816,7 +803,6 @@ body.workspace-mode .app-bg { opacity: 1; }
     border: 1px solid var(--neutral-border);
 }
 :focus-visible { outline: 2px solid var(--blue-accent); outline-offset: 3px; }
-.admin-metric-note { color: var(--text-primary); margin-bottom: 12px; }
 .staff-row { flex-wrap: wrap; gap: 10px 16px; }
 .staff-actions { flex-wrap: wrap; }
 .staff-identity { flex: 1 1 15rem; min-width: 0; overflow-wrap: anywhere; }

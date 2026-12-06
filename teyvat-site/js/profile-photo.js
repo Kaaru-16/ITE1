@@ -3,7 +3,7 @@
     const field = document.querySelector("[data-profile-photo]");
     if (!field) return;
     const input = field.querySelector("input[type=file]");
-    const preview = field.querySelector(".traveler-avatar");
+    const preview = field.querySelector(".avatar-circle");
     const saved = preview.querySelector("img")?.src || "";
     const error = field.querySelector(".inquiry-field-error");
     const adjust = field.querySelector("[data-photo-adjust]");

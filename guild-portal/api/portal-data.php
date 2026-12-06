@@ -28,7 +28,9 @@ try {
     handleLivePortal($pdo, $action, $input);
 } catch (Throwable $error) {
     error_log('Guild Portal: ' . $error->getMessage());
-    reply(['error' => 'The portal could not complete the request.'], 500);
+    // Only the computer running XAMPP sees why, so a new setup can be fixed.
+    $local = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true) && getenv('TEYVAT_PUBLIC_DEPLOYMENT') !== '1';
+    reply(['error' => 'The portal could not complete the request.' . ($local ? ' ' . $error->getMessage() : '')], 500);
 }
 
 function reply(array $data, int $status = 200): never

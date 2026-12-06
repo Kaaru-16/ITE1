@@ -14,7 +14,7 @@ figure { margin: 0; }
 .nation-world {
     position: relative;
     isolation: isolate;
-    overflow: hidden;
+    overflow: clip;
     min-height: var(--world-height);
     background: var(--scene-color);
 }

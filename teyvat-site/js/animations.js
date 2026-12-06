@@ -1,3 +1,4 @@
+// Public site motion; css/motion.css does the rest.
 (() => {
     if (!Element.prototype.animate) return;
 
@@ -15,18 +16,16 @@
         slides.set(element, animation);
     }
 
-    const heroItems = [
-        "main h1", ".companion", ".scene-art", ".discovery-copy p", ".scene-subtitle",
-        ".scene-description", ".scene-pricing", ".scene-stops", ".journey-button",
-        ".booking-button", ".package-details-link",
-    ].join(", ");
-
+    // Header items slide in on load; page sections too where scroll-driven CSS is missing.
+    const scrollDriven = CSS.supports("(animation-timeline: view()) and (animation-range: entry)");
     if ("IntersectionObserver" in window) {
         const selector = [
-            ".guild-nav > a", ".guild-nav summary", ".account-link", heroItems,
-            ".section-head", ".card", ".card-note", ".guild-story h2", ".story-panel",
-            ".guild-founder", ".faq-intro", ".faq-item", ".journey-gallery h2",
-            ".journey-places figure", ".journey-day", ".package-inclusions",
+            ".guild-nav > a", ".guild-nav summary", ".account-link",
+            ...(scrollDriven ? [] : [
+                ".section-head", ".card", ".card-note", ".guild-story h2", ".story-panel",
+                ".guild-founder", ".faq-intro", ".faq-item", ".journey-gallery h2",
+                ".journey-places figure", ".journey-day", ".package-inclusions",
+            ]),
         ].join(", ");
         const items = document.querySelectorAll(selector);
         const revealThreshold = .12;
@@ -76,8 +75,6 @@
             const target = event.target.closest(selector);
             slides.get(target)?.finish();
         });
-    } else {
-        document.querySelectorAll(heroItems).forEach(element => slideIn(element, 24));
     }
 
     const menu = document.querySelector(".nation-menu");

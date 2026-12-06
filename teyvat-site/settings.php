@@ -53,27 +53,30 @@ pageStart('Account Settings', 'Your profile, contact details and password.', scr
                 <?= input('Full name', 'full_name', $values['full_name'], $errors, 'autocomplete="name" autocapitalize="words" data-capitalize maxlength="120" required', true) ?>
                 <label class="wide">Email<input type="email" value="<?= e($customer['email']) ?>" readonly aria-describedby="email-note">
                     <span class="inquiry-hint" id="email-note">Your sign-in email cannot be changed here.</span></label>
-                <div class="inquiry-field wide" data-profile-photo>
+                <div class="inquiry-field wide profile-photo-field" data-profile-photo>
                     <label for="profile-photo">Profile photo</label>
                     <div class="profile-photo-row">
-                        <span class="traveler-avatar" data-initials="<?= e(initials($customer['full_name'])) ?>" aria-hidden="true"><?= $customer['profile_photo']
+                        <span class="avatar-circle" data-initials="<?= e(initials($customer['full_name'])) ?>" aria-hidden="true"><?= $customer['profile_photo']
                             ? '<img src="' . e($customer['profile_photo']) . '" alt="">' : e(initials($customer['full_name'])) ?></span>
                         <input id="profile-photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profile-photo-hint profile_photo-error">
                     </div>
-                    <span class="inquiry-hint" id="profile-photo-hint">JPEG, PNG, or WebP up to 5 MB.</span>
+                    <p class="profile-photo-hint" id="profile-photo-hint">JPEG, PNG, or WebP up to 5 MB.</p>
                     <span class="inquiry-field-error" id="profile_photo-error"><?= e($errors['profile_photo'] ?? '') ?></span>
                     <div class="profile-photo-actions">
-                        <button class="inquiry-secondary" type="button" data-photo-adjust aria-controls="profile-photo-editor" aria-expanded="false" hidden>Adjust photo</button>
-                        <button class="inquiry-secondary" type="button" data-photo-remove hidden>Remove photo</button>
+                        <button type="button" data-photo-adjust aria-controls="profile-photo-editor" aria-expanded="false" hidden>Adjust photo</button>
+                        <button type="button" data-photo-remove hidden>Remove photo</button>
                     </div>
                     <fieldset class="profile-photo-editor" id="profile-photo-editor" hidden>
                         <legend>Adjust photo</legend>
                         <canvas width="256" height="256" role="img" aria-label="Circular profile photo preview"></canvas>
                         <div class="profile-crop-controls">
-                            <label>Zoom<input type="range" min="1" max="3" step="0.05" value="1"></label>
-                            <label>Horizontal position<input type="range" min="0" max="100" value="50"></label>
-                            <label>Vertical position<input type="range" min="0" max="100" value="50"></label>
-                            <button class="inquiry-secondary" type="button" data-crop-reset>Reset crop</button>
+                            <label for="profile-crop-zoom">Zoom</label>
+                            <input id="profile-crop-zoom" type="range" min="1" max="3" step="0.05" value="1">
+                            <label for="profile-crop-x">Horizontal position</label>
+                            <input id="profile-crop-x" type="range" min="0" max="100" value="50">
+                            <label for="profile-crop-y">Vertical position</label>
+                            <input id="profile-crop-y" type="range" min="0" max="100" value="50">
+                            <button type="button" data-crop-reset>Reset crop</button>
                         </div>
                     </fieldset>
                     <input type="hidden" name="profile_photo">

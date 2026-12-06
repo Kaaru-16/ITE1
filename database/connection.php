@@ -11,11 +11,15 @@ if (!$configPath) {
         : "C:/xampp/teyvat-travel/db.php";
 }
 
+// The settings stay outside the project, so each computer needs its own copy.
 if (!is_readable($configPath)) {
-    throw new RuntimeException("The Teyvat database configuration file is missing or unreadable.");
+    throw new RuntimeException("The database settings file $configPath is missing on this computer.");
 }
 
 $config = require $configPath;
+if (!empty($config["ca"]) && !is_readable($config["ca"])) {
+    throw new RuntimeException("The database CA file {$config['ca']} is missing on this computer.");
+}
 $sslCa = defined("Pdo\\Mysql::ATTR_SSL_CA") ? Pdo\Mysql::ATTR_SSL_CA : PDO::MYSQL_ATTR_SSL_CA;
 $sslVerify = defined("Pdo\\Mysql::ATTR_SSL_VERIFY_SERVER_CERT")
     ? Pdo\Mysql::ATTR_SSL_VERIFY_SERVER_CERT

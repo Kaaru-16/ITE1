@@ -293,7 +293,7 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
             <div class="section-header">
                 <div>
                     <h1 class="page-title">Admin overview</h1>
-                    <p class="page-subtitle">Review confirmed bookings and totals.</p>
+                    <p class="page-subtitle">Review confirmed bookings and totals. Totals show confirmed booking value by travel date.</p>
                 </div>
             </div>
 
@@ -324,25 +324,6 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
                 </div>
             </div>
 
-            <p class="admin-metric-note">Totals show confirmed booking value by travel date.</p>
-            <div class="kpi-grid">
-                <div class="kpi-card">
-                    <span class="kpi-label">Selected day · <span id="selectedDayLabel"></span></span>
-                    <div id="adminDailyTotal" class="kpi-value text-gold">PHP 0</div>
-                    <small id="adminDailyCount" class="kpi-sub">0 bookings on this date</small>
-                </div>
-                <div class="kpi-card">
-                    <span class="kpi-label">Selected period · <span id="selectedWeekLabel"></span></span>
-                    <div id="adminWeeklyTotal" class="kpi-value text-blue">PHP 0</div>
-                    <small id="adminWeeklyCount" class="kpi-sub">0 bookings in selected week</small>
-                </div>
-                <div class="kpi-card">
-                    <span class="kpi-label">Selected month · <span id="selectedMonthShort"></span></span>
-                    <div id="adminMonthlyTotal" class="kpi-value text-green">PHP 0</div>
-                    <small id="adminMonthlyCount" class="kpi-sub">0 total bookings this month</small>
-                </div>
-            </div>
-
             <div class="admin-main-grid">
                 <section id="bookingCalendar" class="panel-card" aria-labelledby="bookingCalendarHeading" aria-describedby="bookingCalendarHint" tabindex="0">
                     <div class="calendar-header-row">
@@ -356,17 +337,37 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
                     <div id="calendarGrid" class="calendar-grid"></div>
                 </section>
 
-                <section class="panel-card" id="paymentFollowUps" aria-labelledby="paymentFollowUpHeading">
-                    <h2 class="card-heading" id="paymentFollowUpHeading" tabindex="-1">Outstanding payment follow-ups</h2>
-                    <p id="emptyPaymentFollowUps" class="field-label" hidden>No outstanding balances.</p>
-                    <div class="table-responsive" role="region" aria-label="Outstanding payments" tabindex="0">
-                        <table class="data-table">
-                            <thead><tr><th scope="col">Booking</th><th scope="col">Traveler</th><th scope="col">Balance</th>
-                                <th scope="col">Payment status</th><th scope="col">Due date</th><th scope="col">Traveler preference</th></tr></thead>
-                            <tbody id="paymentFollowUpRows"></tbody>
-                        </table>
+                <div class="admin-side">
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <span class="kpi-label">Selected day · <span id="selectedDayLabel"></span></span>
+                            <div id="adminDailyTotal" class="kpi-value text-gold">PHP 0</div>
+                            <small id="adminDailyCount" class="kpi-sub">0 bookings on this date</small>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">Selected period · <span id="selectedWeekLabel"></span></span>
+                            <div id="adminWeeklyTotal" class="kpi-value text-blue">PHP 0</div>
+                            <small id="adminWeeklyCount" class="kpi-sub">0 bookings in selected week</small>
+                        </div>
+                        <div class="kpi-card">
+                            <span class="kpi-label">Selected month · <span id="selectedMonthShort"></span></span>
+                            <div id="adminMonthlyTotal" class="kpi-value text-green">PHP 0</div>
+                            <small id="adminMonthlyCount" class="kpi-sub">0 total bookings this month</small>
+                        </div>
                     </div>
-                </section>
+
+                    <section class="panel-card" id="paymentFollowUps" aria-labelledby="paymentFollowUpHeading">
+                        <h2 class="card-heading" id="paymentFollowUpHeading" tabindex="-1">Outstanding payment follow-ups</h2>
+                        <p id="emptyPaymentFollowUps" class="field-label" hidden>No outstanding balances.</p>
+                        <div class="table-responsive" role="region" aria-label="Outstanding payments" tabindex="0">
+                            <table class="data-table">
+                                <thead><tr><th scope="col">Booking</th><th scope="col">Traveler</th><th scope="col">Balance</th>
+                                    <th scope="col">Payment status</th><th scope="col">Due date</th><th scope="col">Traveler preference</th></tr></thead>
+                                <tbody id="paymentFollowUpRows"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
             </div>
         </section>
 
@@ -441,16 +442,16 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
                         <label for="profileEmail">Work email</label>
                         <input id="profileEmail" type="email" readonly>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group profile-photo-field">
                         <label for="profilePhoto">Profile photo</label>
                         <div class="profile-photo-row">
                             <span id="profilePreview" class="avatar-circle" aria-hidden="true"></span>
                             <input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profilePhotoHint">
                         </div>
-                        <p id="profilePhotoHint" class="card-sub">JPEG, PNG, or WebP up to 5 MB.</p>
+                        <p id="profilePhotoHint" class="profile-photo-hint">JPEG, PNG, or WebP up to 5 MB.</p>
                         <div class="profile-photo-actions">
-                            <button id="adjustProfilePhoto" type="button" class="btn-ghost-sm hidden" aria-controls="profilePhotoEditor" aria-expanded="false">Adjust photo</button>
-                            <button id="removeProfilePhoto" type="button" class="btn-ghost-sm hidden">Remove photo</button>
+                            <button id="adjustProfilePhoto" type="button" class="hidden" aria-controls="profilePhotoEditor" aria-expanded="false">Adjust photo</button>
+                            <button id="removeProfilePhoto" type="button" class="hidden">Remove photo</button>
                         </div>
                         <fieldset id="profilePhotoEditor" class="profile-photo-editor hidden">
                             <legend>Adjust photo</legend>
@@ -462,7 +463,7 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
                                 <input id="profileCropX" type="range" min="0" max="100" value="50">
                                 <label for="profileCropY">Vertical position</label>
                                 <input id="profileCropY" type="range" min="0" max="100" value="50">
-                                <button id="resetProfileCrop" type="button" class="btn-ghost-sm">Reset crop</button>
+                                <button id="resetProfileCrop" type="button">Reset crop</button>
                             </div>
                         </fieldset>
                     </div>

@@ -53,3 +53,11 @@
 .departure-workspace .departure-results tbody tr:nth-child(even) { background: var(--row-alt); }
 .departure-workspace .departure-results .action-link { overflow-wrap: anywhere; }
 .departure-workspace .departure-notice { background: var(--bg-card); }
+
+/* Packages fit the window; only the table scrolls. Phones keep the card list. */
+@media (min-width: 60.0625rem) {
+    #packageInventoryView .departure-table-scroll {
+        max-block-size: max(15rem, calc(100dvh - 34rem));
+        overflow: auto;
+    }
+}

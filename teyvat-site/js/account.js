@@ -151,41 +151,38 @@
     ];
     function travelerMenu(link, name, csrf, photo) {
         const menu = Object.assign(document.createElement("div"), { className: "traveler-menu" });
-        menu.innerHTML = `<div class="traveler-box">
-            <button class="traveler-trigger" type="button" aria-expanded="false" aria-controls="traveler-panel"><span class="traveler-avatar" aria-hidden="true"></span></button>
-            <div class="traveler-panel" id="traveler-panel" hidden>
-                <div class="traveler-identity"><strong></strong><span>Traveler</span></div>
-                <nav aria-label="Your account"></nav>
-                <form method="post" action="logout.php"><input type="hidden" name="csrf">
-                    <button class="traveler-link" type="submit">${icon('<path d="M11 4H5v16h6m-2-8h12m-4-4 4 4-4 4"/>')}Sign out</button></form>
+        // Appearance switch (js/theme.js) where the page has one.
+        const appearance = window.themeSwitch ? `<span>Appearance</span>
+                    <button class="theme-switch" type="button" aria-label="Switch color theme">
+                        <span class="sun-icon"><img src="../shared/image/portal-sun.svg" alt=""></span>
+                        <span class="moon-icon"><img src="../shared/image/portal-moon.svg" alt=""></span>
+                    </button>` : "";
+        menu.innerHTML = `<div class="traveler-box profile-menu">
+            <button class="sidebar-trigger" type="button" aria-expanded="false" aria-controls="traveler-panel"><span class="avatar-circle" aria-hidden="true"></span></button>
+            <div class="sidebar-menu" id="traveler-panel" hidden>
+                <div class="sidebar-identity"><strong></strong><span>Traveler</span></div>
+                <nav class="sidebar-links" aria-label="Your account"></nav>
+                <div class="sidebar-footer">${appearance}
+                    <form method="post" action="logout.php"><input type="hidden" name="csrf">
+                        <button class="sidebar-link" type="submit">${icon('<path d="M11 4H5v16h6m-2-8h12m-4-4 4 4-4 4"/>')}Sign out</button></form>
+                </div>
             </div></div>`;
         const box = menu.firstElementChild;
-        const trigger = menu.querySelector(".traveler-trigger");
-        const panel = menu.querySelector(".traveler-panel");
-        const avatar = menu.querySelector(".traveler-avatar");
+        const trigger = menu.querySelector(".sidebar-trigger");
+        const panel = menu.querySelector(".sidebar-menu");
+        const avatar = menu.querySelector(".avatar-circle");
         if (photo) avatar.append(Object.assign(document.createElement("img"), { src: photo, alt: "" }));
         else avatar.textContent = name.trim().split(/\s+/u).slice(0, 2).map(word => Array.from(word)[0]).join("").toUpperCase();
-        menu.querySelector(".traveler-identity strong").textContent = name;
+        menu.querySelector(".sidebar-identity strong").textContent = name;
         menu.querySelector("[name=csrf]").value = csrf;
         const here = location.pathname.split("/").pop();
         menu.querySelector("nav").append(...travelerPages.map(([href, label, svg]) => {
-            const page = Object.assign(document.createElement("a"), { className: "traveler-link", href, innerHTML: svg });
+            const page = Object.assign(document.createElement("a"), { className: "sidebar-link", href, innerHTML: svg });
             page.append(label);
             if (href === here) page.setAttribute("aria-current", "page");
             return page;
         }));
-
-        // Appearance switch (js/theme.js).
-        if (window.themeSwitch) {
-            const appearance = Object.assign(document.createElement("div"), { className: "traveler-theme" });
-            appearance.innerHTML = `<span>Appearance</span>
-                <button class="theme-switch" type="button" aria-label="Switch color theme">
-                    <span class="sun-icon"><img src="../shared/image/portal-sun.svg" alt=""></span>
-                    <span class="moon-icon"><img src="../shared/image/portal-moon.svg" alt=""></span>
-                </button>`;
-            window.themeSwitch(appearance.querySelector(".theme-switch"));
-            panel.querySelector("form").before(appearance);
-        }
+        if (appearance) window.themeSwitch(menu.querySelector(".theme-switch"));
 
         let pinned = false;
         const setOpen = open => {

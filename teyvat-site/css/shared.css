@@ -9,7 +9,9 @@
 * { box-sizing: border-box; scrollbar-width: none; }
 ::-webkit-scrollbar { display: none; }
 html, body { margin: 0; padding: 0; }
-html { scroll-behavior: smooth; scroll-padding-top: clamp(90px, 9vw, 180px); }
+/* Room for the fixed header when a link jumps to a section. */
+:root { --header-space: clamp(90px, 9vw, 180px); }
+html { scroll-behavior: smooth; scroll-padding-top: var(--header-space); }
 a { color: inherit; text-decoration: none; }
 :is(.faq-item, .package-note) a { color: var(--gold); text-decoration: underline; text-underline-offset: .15em; }
 img { display: block; }
@@ -90,7 +92,7 @@ dialog#booking-inquiry.inquiry-dialog .inquiry-panel h2,
     left: 0;
     width: clamp(200px, 12.3542vw, 237.2px);
     max-width: calc(100vw - 32px);
-    max-height: calc(100dvh - clamp(90px, 9vw, 180px) - 32px);
+    max-height: calc(100dvh - var(--header-space) - 32px);
     overflow-y: auto;
     padding: 18px 14px;
     border: 1px solid #fff7dc66;
@@ -137,99 +139,11 @@ dialog#booking-inquiry.inquiry-dialog .inquiry-panel h2,
 }
 .account-link:hover, .account-link:focus-visible { color: #ffeeab; }
 @media (max-width: 1100px) { .account-link { position: static; display: block; width: max-content; margin: 0 auto 10px; } }
-/* Profile icon menu (js/account.js), like the Guild Portal's */
+/* Profile icon menu (js/account.js): its look is the Guild Portal's (shared/css/profile.css); this places it. */
 .traveler-menu { position: absolute; top: clamp(12px, 2.4vw, 46px); right: 3.5%; width: 60px; height: 60px; }
-.traveler-box {
-    position: absolute;
-    top: -4px;
-    right: -4px;
-    display: flex;
-    flex-direction: column;
-    padding: 4px;
-    border-radius: 14px;
-}
-.traveler-box.expanded {
-    width: min(16rem, calc(100vw - 24px));
-    background: var(--surface, #303233f5);
-    box-shadow: 0 0 0 1px var(--line, #fff3), 0 12px 34px #0005;
-    backdrop-filter: blur(16px);
-}
-.traveler-trigger {
-    align-self: flex-end;
-    padding: 4px;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    cursor: pointer;
-}
-.traveler-avatar {
-    display: grid;
-    place-items: center;
-    width: 52px;
-    height: 52px;
-    border: 1px solid #fff7dc66;
-    border-radius: 50%;
-    background: #ffd054;
-    color: #0a131d;
-    font: 700 17px/1 Lora, Georgia, serif;
-    box-shadow: 0 3px 8px #0006;
-}
-.traveler-trigger:hover .traveler-avatar { background: #ffe092; }
-.traveler-avatar:has(img) { overflow: hidden; background: transparent; }
-.traveler-avatar img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.traveler-panel {
-    display: flex;
-    flex-direction: column;
-    padding: 12px 8px 8px;
-    color: var(--text, #fff);
-    font: 500 14px/1.4 var(--body-copy);
-    text-shadow: none;
-}
-.traveler-panel[hidden] { display: none; }
-.traveler-identity {
-    display: grid;
-    gap: 4px;
-    margin-bottom: 10px;
-    padding: 0 8px 14px;
-    border-bottom: 1px solid var(--line, #fff3);
-    overflow-wrap: anywhere;
-}
-.traveler-identity strong { font: 700 17px/1.2 Lora, Georgia, serif; }
-.traveler-identity span, .traveler-theme { color: var(--muted, #cecece); font-size: 12px; }
-.traveler-link {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    min-height: 44px;
-    padding: 8px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-}
-.traveler-link:hover, .traveler-link:focus-visible, .traveler-link[aria-current="page"] {
-    background: var(--control, #ffffff14);
-    color: var(--accent, #ffeeab);
-}
-.traveler-link[aria-current="page"] { font-weight: 700; }
-.traveler-link svg {
-    flex: none;
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-.traveler-panel form, .traveler-theme { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line, #fff3); }
+.traveler-box { position: absolute; top: -4px; right: -4px; }
 
 /* Appearance switch (js/theme.js) */
-.traveler-theme { display: flex; align-items: center; justify-content: space-between; padding-inline: 8px; }
 .theme-switch {
     display: inline-flex;
     gap: 6px;
@@ -252,7 +166,7 @@ dialog#booking-inquiry.inquiry-dialog .inquiry-panel h2,
 @media (max-width: 1100px) {
     /* The icon sits above the navigation, the panel centred on it */
     .traveler-menu { position: relative; top: auto; right: auto; width: 52px; height: 52px; margin: 0 auto 10px; }
-    .traveler-avatar { width: 44px; height: 44px; font-size: 15px; }
+    .traveler-menu .sidebar-trigger .avatar-circle { width: 44px; height: 44px; font-size: 15px; }
     .traveler-box.expanded { right: 50%; translate: 50% 0; }
 }
 .reference-footer p { color: #fff; }
