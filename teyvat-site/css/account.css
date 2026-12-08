@@ -54,11 +54,11 @@
     gap: 2vw;
     min-height: 100vh;
     padding: 10.78125vw 6.7708% 6vw;
-    background: url("../image/hero-background.png") center top / cover no-repeat;
+    background: url("../image/hero-background.webp") center top / cover no-repeat;
 }
 .traveler-page .account-world {
     padding-block: 116px 34px; /* the Guild Portal's spacing (82px bar + 34px, 34px below), so a page that fits the window does not scroll */
-    background: linear-gradient(var(--tint), var(--tint)), url("../../shared/image/mondstadt-background.png") center / cover fixed;
+    background: linear-gradient(var(--tint), var(--tint)), url("../../shared/image/mondstadt-background.webp") center / cover fixed;
     color: var(--text);
 }
 

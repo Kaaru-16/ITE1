@@ -1,18 +1,18 @@
 (() => {
     const trigger = document.querySelector("[data-inquiry-package]");
+    // Rates come from the database through api/account.php, so Guild Portal price edits show here.
     const packages = {
-        mondstadt: { name: "Mondstadt", days: 3, nights: 2, rate: 12500 },
-        liyue: { name: "Liyue", days: 4, nights: 3, rate: 15000 },
-        inazuma: { name: "Inazuma", days: 4, nights: 3, rate: 18000 },
-        sumeru: { name: "Sumeru", days: 3, nights: 2, rate: 14000 },
-        fontaine: { name: "Fontaine", days: 5, nights: 4, rate: 20000 },
-        natlan: { name: "Natlan", days: 4, nights: 3, rate: 14800, activities: "Guided highlights and cultural stops" },
-        snezhnaya: { name: "Snezhnaya", days: 5, nights: 4, rate: 22000 },
+        mondstadt: { name: "Mondstadt", days: 3, nights: 2 },
+        liyue: { name: "Liyue", days: 4, nights: 3 },
+        inazuma: { name: "Inazuma", days: 4, nights: 3 },
+        sumeru: { name: "Sumeru", days: 3, nights: 2 },
+        fontaine: { name: "Fontaine", days: 5, nights: 4 },
+        natlan: { name: "Natlan", days: 4, nights: 3, activities: "Guided highlights and cultural stops" },
+        snezhnaya: { name: "Snezhnaya", days: 5, nights: 4 },
     };
     if (!trigger || !window.HTMLDialogElement) return;
 
     const departure = trigger.dataset.departureId ? trigger.dataset : null;
-    if (departure) packages[trigger.dataset.inquiryPackage].rate = Number(departure.departureRate);
 
     const page = new URL(window.location.href);
     const apiUrl = new URL("api/submit-inquiry.php", page);
@@ -27,7 +27,7 @@
     });
     const dateLabel = new Intl.DateTimeFormat("en-PH", { dateStyle: "long", timeZone: "UTC" });
     const isoDate = /^\d{4}-\d{2}-\d{2}$/;
-    const price = amount => "PHP " + money.format(amount);
+    const price = amount => Number.isFinite(amount) ? "PHP " + money.format(amount) : "—";
     const duration = pkg => pkg.days + " Days / " + pkg.nights + " Nights";
     const dialog = document.createElement("dialog");
     dialog.className = "inquiry-dialog";
@@ -384,7 +384,21 @@
             // Keep the signed-out state; the sign-in panel explains what to do.
         }
         if (!addonsField.querySelector("input")) renderAddons();
+        showRates();
         return account.signedIn;
+    }
+
+    // A scheduled departure keeps its own rate; the page price box keeps its text if a rate is missing.
+    function showRates() {
+        for (const [id, pkg] of Object.entries(packages)) pkg.rate = account.rates?.[id];
+        if (departure) packages[trigger.dataset.inquiryPackage].rate = Number(departure.departureRate);
+        for (const button of packageOptions.querySelectorAll("[data-package]")) {
+            button.querySelector("strong").textContent = price(packages[button.dataset.package].rate);
+        }
+        for (const element of document.querySelectorAll("[data-package-price]")) {
+            const rate = packages[element.dataset.packagePrice]?.rate;
+            if (Number.isFinite(rate)) element.textContent = price(rate);
+        }
     }
 
     async function openInquiry() {
@@ -649,6 +663,7 @@
 
     document.body.append(dialog);
     trigger.hidden = false;
+    loadAccount();
     if (page.searchParams.get("booking") === "open") {
         page.searchParams.delete("booking");
         window.history.replaceState(window.history.state, "", page);

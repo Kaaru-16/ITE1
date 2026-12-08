@@ -19,7 +19,7 @@ $operations = $staffView && !empty($canViewOperations);
         <?php require __DIR__ . '/departure-editor.php'; ?>
     <?php endif; ?>
     <?php if (!empty($reservation)): ?>
-        <p><button class="departure-button" type="button" data-inquiry-package="<?= departureEsc(strtolower($reservation['package_name'])) ?>"
+        <p><button class="departure-button" type="button" data-inquiry-package="<?= departureEsc(strtolower($reservation['nation_name'])) ?>"
             data-departure-id="<?= departureEsc($reservation['departure_id']) ?>" data-departure-code="<?= departureEsc($reservation['tour_code']) ?>"
             data-departure-date="<?= departureEsc($reservation['start_date']) ?>" data-departure-end="<?= departureEsc($reservation['end_date']) ?>"
             data-departure-rate="<?= departureEsc($reservation['price']) ?>"

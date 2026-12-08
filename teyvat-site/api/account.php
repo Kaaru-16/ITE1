@@ -15,6 +15,12 @@ try {
     if (!startCustomerSession()) throw new RuntimeException('Could not start the traveler session.');
     $customer = currentCustomer();
     session_write_close();
+    // Package price per nation page, as booking uses it (the first active package of each nation).
+    $rates = [];
+    foreach (db()->query('SELECT n.nation_name, p.package_price FROM packages p JOIN nations n ON n.nation_id = p.nation_id
+                          WHERE p.is_active = 1 ORDER BY p.package_id DESC') as $row) {
+        $rates[strtolower($row['nation_name'])] = (float) $row['package_price'];
+    }
     echo json_encode([
         'signedIn' => $customer !== null,
         'name' => $customer['full_name'] ?? '',
@@ -22,6 +28,7 @@ try {
         'photo' => $customer['profile_photo'] ?? null,
         'csrf' => $_SESSION['csrf'],
         'addons' => BOOKING_ADDONS,
+        'rates' => $rates,
     ]);
 } catch (RuntimeException $error) {
     error_log('Traveler session: ' . $error->getMessage());

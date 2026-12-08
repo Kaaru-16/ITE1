@@ -310,7 +310,6 @@ function renderDashboardData(data) {
     byId('detailAssigneeSelect').disabled = !admin;
     byId('detailStatusSelect').disabled = !canReview;
     byId('saveBookingBtn').classList.toggle('hidden', !canReview);
-    byId('assignAllBookingsBtn').classList.toggle('hidden', !admin);
     populateStaffDropdowns();
     updateBookingButtons();
     renderStaffQueue();
@@ -358,14 +357,12 @@ function bindWorkspaceEvents() {
         byId(id).addEventListener('change', renderStaffQueue);
     }
 
-    byId('detailAssigneeSelect').addEventListener('change', updateBookingButtons);
     byId('reviewDeparture').addEventListener('change', () => {
         renderReviewCapacity();
         const feedback = byId('saveToast');
         if (feedback.classList.contains('alert-box')) feedback.classList.add('hidden');
     });
-    byId('saveBookingBtn').addEventListener('click', () => saveBookingChanges(false));
-    byId('assignAllBookingsBtn').addEventListener('click', () => saveBookingChanges(true));
+    byId('saveBookingBtn').addEventListener('click', saveBookingChanges);
 
     bindCalendarNavigation(byId('bookingCalendar'));
 }
@@ -374,14 +371,8 @@ function canAssignBookings(user) {
     return user.role === 'staff' && user.status === 'approved' && user.booking_access !== 'none';
 }
 
-function selectedAssignee() {
-    const id = byId('detailAssigneeSelect').value;
-    return allUsers.find(user => String(user.id) === id && canAssignBookings(user));
-}
-
 function updateBookingButtons() {
     byId('saveBookingBtn').disabled = savingBooking;
-    byId('assignAllBookingsBtn').disabled = savingBooking || !selectedAssignee();
 }
 
 async function loadReviewCapacity(booking) {
@@ -430,22 +421,15 @@ function renderReviewCapacity() {
     byId('reviewCapacity').textContent = message;
 }
 
-async function saveBookingChanges(assignAll) {
+async function saveBookingChanges() {
     if (savingBooking || !activeBookingRef) return;
     const reference = activeBookingRef;
     const status = byId('detailStatusSelect').value;
     const assigned_to = byId('detailAssigneeSelect').value;
-    if (assignAll) {
-        const staff = selectedAssignee();
-        if (currentUser.role !== 'admin' || !staff
-            || !window.confirm(`Assign every booking to ${staff.name}? This replaces existing staff assignments.`)) return;
-    }
 
     savingBooking = true;
     updateBookingButtons();
-    const data = assignAll
-        ? await post('assign_all_bookings', { assigned_to })
-        : await post('update_booking', { reference, status, assigned_to, departure_id: byId('reviewDeparture').value });
+    const data = await post('update_booking', { reference, status, assigned_to, departure_id: byId('reviewDeparture').value });
     savingBooking = false;
     updateBookingButtons();
     if (data.success) {
@@ -455,7 +439,7 @@ async function saveBookingChanges(assignAll) {
     }
 
     if (reference !== activeBookingRef || byId('bookingDetailView').classList.contains('hidden')) return;
-    if (data.success && !assignAll) {
+    if (data.success) {
         const badge = byId('detailStatusBadge');
         badge.textContent = status;
         badge.className = `status-badge status-${status.replace(/\s+/g, '-')}`;
@@ -470,7 +454,7 @@ async function saveBookingChanges(assignAll) {
     clearTimeout(bookingFeedbackTimer);
     toast.className = data.success ? 'save-toast' : 'alert-box';
     toast.textContent = data.success
-        ? (assignAll ? `All bookings assigned. ${data.updated} ${data.updated === 1 ? 'booking updated' : 'bookings updated'}.` : 'Changes saved.')
+        ? 'Changes saved.'
         : (data.error || 'The changes could not be saved.');
     if (data.success) bookingFeedbackTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
 }
@@ -836,7 +820,7 @@ function renderAdminCalendar() {
 
 }
 
-const accessLabels = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', disabled: 'Deactivated' };
+const accessLabels = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', disabled: 'Deactivated', deleted: 'Deleted' };
 
 function makeButton(label, className, handler) {
     const button = document.createElement('button');
@@ -852,37 +836,42 @@ function renderStaffApprovals() {
     list.replaceChildren();
     const staff = allUsers.filter(u => u.role === 'staff').sort((a,b) =>
         Number(b.status === 'pending') - Number(a.status === 'pending') || a.name.localeCompare(b.name));
-    if (!staff.length) {
-        list.textContent = 'No staff accounts yet.';
-        return;
+    const active = staff.filter(user => user.status !== 'deleted');
+    const deleted = staff.filter(user => user.status === 'deleted');
+    if (!active.length) list.append('No staff accounts yet.');
+    for (const user of active) {
+        const decide = (label, className, decision) => makeButton(label, className, () => handleStaffDecision(user, decision));
+        const buttons = {
+            pending: [decide('Approve', 'btn-approve', 'approved'), decide('Reject', 'btn-reject', 'rejected')],
+            approved: [decide('Deactivate', 'btn-reject', 'disabled')],
+        }[user.status] || [decide('Restore access', 'btn-approve', 'approved'), decide('Delete', 'btn-reject', 'deleted')];
+        list.append(staffRow(user, makeButton('Edit', 'btn-ghost-sm', () => openStaffEditor(user)), ...buttons));
     }
-    for (const user of staff) {
-        const row = document.createElement('div');
-        row.className = 'staff-row';
-        const identity = document.createElement('div');
-        const name = document.createElement('strong');
-        const email = document.createElement('small');
-        name.textContent = user.name;
-        email.textContent = user.email;
-        identity.className = 'staff-identity';
-        identity.append(name, email);
-        const status = document.createElement('span');
-        status.className = 'status-badge status-' + ({pending:'Pending', approved:'Confirmed'}[user.status] || 'neutral');
-        status.textContent = accessLabels[user.status] || user.status;
-        const actions = document.createElement('div');
-        actions.className = 'staff-actions';
-        actions.append(makeButton('Edit', 'btn-ghost-sm', () => openStaffEditor(user)));
-        if (user.status === 'pending') {
-            actions.append(makeButton('Approve', 'btn-approve', () => handleStaffDecision(user, 'approved')));
-            actions.append(makeButton('Reject', 'btn-reject', () => handleStaffDecision(user, 'rejected')));
-        } else if (user.status === 'approved') {
-            actions.append(makeButton('Deactivate', 'btn-reject', () => handleStaffDecision(user, 'disabled')));
-        } else {
-            actions.append(makeButton('Restore access', 'btn-approve', () => handleStaffDecision(user, 'approved')));
+    // Deleted accounts stay in the database and can be brought back as deactivated.
+    if (deleted.length) {
+        const section = Object.assign(document.createElement('details'), {className: 'staff-deleted'});
+        section.append(Object.assign(document.createElement('summary'), {textContent: `Deleted accounts (${deleted.length})`}));
+        for (const user of deleted) {
+            section.append(staffRow(user, makeButton('Restore account', 'btn-ghost-sm', () => handleStaffDecision(user, 'disabled')),
+                makeButton('Delete permanently', 'btn-reject', () => handleStaffDecision(user, 'purge'))));
         }
-        row.append(identity, status, actions);
-        list.appendChild(row);
+        list.append(section);
     }
+}
+
+function staffRow(user, ...buttons) {
+    const row = Object.assign(document.createElement('div'), {className: 'staff-row'});
+    const identity = Object.assign(document.createElement('div'), {className: 'staff-identity'});
+    identity.append(Object.assign(document.createElement('strong'), {textContent: user.name}),
+        Object.assign(document.createElement('small'), {textContent: user.email}));
+    const status = Object.assign(document.createElement('span'), {
+        className: 'status-badge status-' + ({pending:'Pending', approved:'Confirmed'}[user.status] || 'neutral'),
+        textContent: accessLabels[user.status] || user.status
+    });
+    const actions = Object.assign(document.createElement('div'), {className: 'staff-actions'});
+    actions.append(...buttons);
+    row.append(identity, status, actions);
+    return row;
 }
 
 function openStaffEditor(user) {
@@ -926,10 +915,21 @@ async function saveStaffEditor(event) {
 }
 
 async function handleStaffDecision(user, decision) {
-    if (decision === 'disabled' && !window.confirm('Deactivate access for ' + user.name + '?')) return;
+    const assigned = allBookings.filter(booking => booking.assigned_user_id === user.id).length;
+    const question = {
+        disabled: user.status === 'approved' && 'Deactivate access for ' + user.name + '?',
+        deleted: 'Delete ' + user.name + '? The account stays in the database and can be restored from Deleted accounts.',
+        purge: 'Permanently delete ' + user.name + '? This removes the account from the database and cannot be undone.'
+            + (assigned ? ` Their ${assigned} assigned booking${assigned === 1 ? '' : 's'} will become unassigned.` : '')
+    }[decision];
+    if (question && !window.confirm(question)) return;
     const data = await post('approve_staff', {user_id: user.id, decision});
     if (data.success) await loadDashboardData();
-    showMessage('staffAccessMessage', data.success ? 'Staff access updated.' : (data.error || 'Staff access could not be updated.'), data.success);
+    const done = {
+        deleted: 'Staff account deleted. Restore it from Deleted accounts.',
+        purge: 'Staff account permanently deleted.' + (data.unassigned ? ` ${data.unassigned} booking${data.unassigned === 1 ? ' is' : 's are'} now unassigned.` : '')
+    }[decision] || (user.status === 'deleted' ? 'Staff account restored as deactivated.' : 'Staff access updated.');
+    showMessage('staffAccessMessage', data.success ? done : (data.error || 'Staff access could not be updated.'), data.success);
 }
 
 function formatDisplayDate(isoDate) {

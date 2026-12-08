@@ -24,7 +24,7 @@ a:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline
 }
 @font-face {
     font-family: "HYWenHei";
-    src: url("../font/zhcn.ttf") format("truetype");
+    src: url("../font/hywenhei.woff2") format("woff2");
     font-weight: 700;
     font-style: normal;
     font-display: swap;

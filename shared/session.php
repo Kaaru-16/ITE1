@@ -5,9 +5,8 @@ const TEYVAT_CUSTOMER_SESSION = 'teyvat_customer';
 
 function startTeyvatSession(string $name): bool
 {
-    // A trusted deployment setting enables Secure cookies behind a TLS proxy.
-    $secure = getenv('TEYVAT_PUBLIC_DEPLOYMENT') === '1'
-        || (!empty($_SERVER['HTTPS']) && strcasecmp($_SERVER['HTTPS'], 'off') !== 0)
+    // Secure cookies when the site is served over HTTPS.
+    $secure = (!empty($_SERVER['HTTPS']) && strcasecmp($_SERVER['HTTPS'], 'off') !== 0)
         || filter_var(ini_get('session.cookie_secure'), FILTER_VALIDATE_BOOLEAN);
     $settings = [
         'name' => $name,

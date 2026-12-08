@@ -4,12 +4,8 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     exit;
 }
 
-$configPath = getenv("TEYVAT_DB_CONFIG");
-if (!$configPath) {
-    $configPath = getenv("TEYVAT_PUBLIC_DEPLOYMENT") === "1"
-        ? dirname(__DIR__, 2) . "/teyvat-db.php"
-        : __DIR__ . "/config/db.php";
-}
+// TEYVAT_DB_CONFIG points tests at another database (such as the local copy).
+$configPath = getenv("TEYVAT_DB_CONFIG") ?: __DIR__ . "/config/db.php";
 
 // The settings ship with the project (database/config), so a copy runs as is.
 if (!is_readable($configPath)) {

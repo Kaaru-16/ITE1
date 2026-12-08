@@ -11,7 +11,7 @@ if (!startTeyvatSession(TEYVAT_GUILD_SESSION)) {
 $action = field($_GET, 'action');
 $input = json_decode(file_get_contents('php://input'), true);
 $input = is_array($input) ? $input : [];
-if (in_array($action, ['login', 'signup', 'logout', 'update_booking', 'assign_all_bookings', 'save_staff', 'approve_staff',
+if (in_array($action, ['login', 'signup', 'logout', 'update_booking', 'save_staff', 'approve_staff',
     'update_profile', 'change_password', 'booking_departures', 'booking_payments', 'record_payment', 'set_payment_due_date'], true)) {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         header('Allow: POST');
@@ -29,7 +29,7 @@ try {
 } catch (Throwable $error) {
     error_log('Guild Portal: ' . $error->getMessage());
     // Only the computer running XAMPP sees why, so a new setup can be fixed.
-    $local = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true) && getenv('TEYVAT_PUBLIC_DEPLOYMENT') !== '1';
+    $local = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
     reply(['error' => 'The portal could not complete the request.' . ($local ? ' ' . $error->getMessage() : '')], 500);
 }
 

@@ -1,6 +1,6 @@
 @font-face {
     font-family: "HYWenHei";
-    src: url('../../teyvat-site/font/zhcn.ttf') format('truetype');
+    src: url('../../teyvat-site/font/hywenhei.woff2') format('woff2');
     font-weight: 700;
     font-style: normal;
     font-display: swap;
@@ -119,7 +119,7 @@ button, input, select, textarea { font-family: inherit; }
 }
 
 .app-bg {
-    background-image: url('../../shared/image/mondstadt-background.png');
+    background-image: url('../../shared/image/mondstadt-background.webp');
     opacity: 0;
 }
 
@@ -808,6 +808,8 @@ body.workspace-mode .app-bg { opacity: 1; }
 .staff-identity { flex: 1 1 15rem; min-width: 0; overflow-wrap: anywhere; }
 .staff-identity small { display: block; color: var(--text-secondary); }
 .staff-approval-list { margin-top: 12px; }
+.staff-deleted { display: grid; gap: 10px; margin-top: 8px; }
+.staff-deleted summary { color: var(--text-secondary); font-size: 14px; cursor: pointer; }
 [data-theme="light"] .btn-reject { color: #811d31; }
 [data-theme="light"] .text-gold, [data-theme="light"] .cal-badge-amount { color: #78470b; }
 #staffEditor {

@@ -186,7 +186,7 @@ function pageStart(string $title, string $subtitle = '', bool $chrome = true, ar
     <link rel="icon" href="image/site-icon.png" type="image/png">
     <link rel="stylesheet" href="css/company.css?v=<?= $version('css/company.css') ?>">
     <link rel="stylesheet" href="css/company-media.css?v=<?= $version('css/company-media.css') ?>">
-    <link rel="stylesheet" href="css/inquiry.css?v=13">
+    <link rel="stylesheet" href="css/inquiry.css?v=14">
 <?php foreach ($styles as $style): ?>
     <link rel="stylesheet" href="<?= e($style) ?>?v=<?= $version($style) ?>">
 <?php endforeach; ?>

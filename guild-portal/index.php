@@ -278,7 +278,6 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
                         </div>
                         <hr class="card-divider">
                         <button id="saveBookingBtn" class="btn-gold-full" type="button">Save changes</button>
-                        <button id="assignAllBookingsBtn" class="btn-ghost-sm hidden" type="button" disabled>Assign all bookings</button>
                         <div id="saveToast" class="save-toast hidden" role="status"></div>
                     </div>
                 </div>

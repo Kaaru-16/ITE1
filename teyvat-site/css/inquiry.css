@@ -15,7 +15,7 @@
 
 @font-face {
     font-family: "Hymn";
-    src: url("../font/zhcn.ttf") format("truetype");
+    src: url("../font/hywenhei.woff2") format("woff2");
     font-weight: 700;
     font-display: swap;
 }

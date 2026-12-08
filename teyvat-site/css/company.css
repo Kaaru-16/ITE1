@@ -1,4 +1,4 @@
-@import url("shared.css?v=9");
+@import url("shared.css?v=10");
 
 :root { --gold: #ffeeab; }
 
@@ -18,7 +18,7 @@ h1, h2, h3 { line-height: 1.15; font-family: var(--display); font-weight: 700; l
 .landing-page .destinations { width: 87%; margin: auto; padding: 8vw 0; }
 .landing-page #main { overflow: clip; }
 .landing-world {
-    background: url("../image/hero-background.png") center top / 100% 100% no-repeat;
+    background: url("../image/hero-background.webp") center top / 100% 100% no-repeat;
     padding: 10.7vw 0 4vw;
 }
 .discovery-hero {

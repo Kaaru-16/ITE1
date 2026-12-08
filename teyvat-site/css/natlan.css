@@ -25,7 +25,7 @@
     inset: 0;
     background:
         linear-gradient(rgba(71, 23, 15, .38), rgba(71, 23, 15, .38)),
-        url("../image/Natlan.png") center / cover no-repeat;
+        url("../image/Natlan.webp") center / cover no-repeat;
     filter: blur(4.4px);
 }
 

@@ -1,12 +1,7 @@
 <?php
-// Director: tour packages (add, edit, delete).
+// Director: tour packages, one per nation page (edit name, price, description and visibility).
 $fragmentRoute = 'packages';
-$handlePost = static function (PDO $db, array $input): string {
-    return match ($input['action'] ?? 'save') {
-        'delete' => deletePackage($db, $input['id'] ?? null),
-        default => savePackage($db, $input),
-    };
-};
+$handlePost = static fn(PDO $db, array $input): string => savePackage($db, $input);
 require __DIR__ . '/includes/director-fragment.php';
 
 $filters = [];
@@ -16,40 +11,30 @@ foreach (['q', 'nation', 'status'] as $key) {
 $nations = $pdo->query('SELECT nation_id, nation_name FROM nations ORDER BY nation_name')->fetchAll(PDO::FETCH_KEY_PAIR);
 $packages = packageRows($pdo, $filters);
 $edit = null;
-if ($noticeIsError && ($_POST['action'] ?? 'save') === 'save') {
-    $edit = array_filter($_POST, 'is_string');
-} elseif (isset($_GET['new'])) {
-    $edit = ['is_active' => '1'];
-} elseif (($id = departureId($_GET['edit'] ?? null)) !== null) {
-    foreach ($packages as $row) if ((string) $row['package_id'] === $id) $edit = $row;
-    $edit ??= departureQuery($pdo, 'SELECT * FROM packages WHERE package_id = ?', [$id])->fetch() ?: null;
+$id = departureId($noticeIsError ? ($_POST['id'] ?? null) : ($_GET['edit'] ?? null));
+if ($id !== null) {
+    $edit = departureQuery($pdo, 'SELECT p.*, n.nation_name FROM packages p JOIN nations n ON n.nation_id = p.nation_id WHERE p.package_id = ?', [$id])->fetch() ?: null;
+    if ($edit && $noticeIsError) $edit = array_filter($_POST, 'is_string') + $edit;
 }
 ?>
 <div class="section-header">
     <div>
         <h1 class="page-title">Tour packages</h1>
-        <p class="page-subtitle">Create, edit, deactivate or delete packages. Slots are managed per departure in Departure inventory.</p>
+        <p class="page-subtitle">Each nation page has one package. Edit its price, description or visibility. Slots are managed per departure in Departure inventory.</p>
     </div>
-    <a class="departure-button" href="packages.php?new=1#package-editor">Add package</a>
 </div>
 <?php if ($notice !== ''): ?>
     <p class="departure-notice" role="<?= $noticeIsError ? 'alert' : 'status' ?>"><?= departureEsc($notice) ?></p>
 <?php endif; ?>
 
-<?php if ($edit !== null): $editId = (string) ($edit['package_id'] ?? $edit['id'] ?? ''); ?>
+<?php if ($edit !== null): ?>
 <section class="departure-panel departure-editor" aria-labelledby="package-editor">
-    <h2 id="package-editor"><?= $editId === '' ? 'Add package' : 'Edit package' ?></h2>
+    <h2 id="package-editor">Edit package</h2>
     <form method="post" action="packages.php">
         <?= fragmentCsrf($csrf) ?>
-        <input type="hidden" name="action" value="save">
-        <input type="hidden" name="id" value="<?= departureEsc($editId) ?>">
+        <input type="hidden" name="id" value="<?= departureEsc($edit['package_id']) ?>">
         <label>Package name <input name="package_name" maxlength="80" required value="<?= departureEsc($edit['package_name'] ?? '') ?>"></label>
-        <label>Nation
-            <select name="nation_id" required>
-                <option value="">Choose a nation</option>
-                <?php departureOptions($nations, (string) ($edit['nation_id'] ?? '')); ?>
-            </select>
-        </label>
+        <label>Nation <input value="<?= departureEsc($edit['nation_name']) ?>" readonly></label>
         <label>Base price per traveler (PHP) <input name="package_price" inputmode="decimal" pattern="[0-9]{1,8}(\.[0-9]{1,2})?" required value="<?= departureEsc($edit['package_price'] ?? '') ?>"></label>
         <label class="departure-search">Description <input name="description" maxlength="500" value="<?= departureEsc($edit['description'] ?? '') ?>"></label>
         <div class="departure-form-actions">
@@ -98,12 +83,6 @@ if ($noticeIsError && ($_POST['action'] ?? 'save') === 'save') {
                     <td class="departure-row-action">
                         <a class="departure-quiet" href="packages.php?edit=<?= departureEsc($row['package_id']) ?>#package-editor">Edit</a>
                         <a class="departure-quiet" href="departures.php?<?= departureEsc(http_build_query(['q' => $row['package_name']])) ?>" data-workspace-link="departures">Slots</a>
-                        <form method="post" action="packages.php" data-confirm="Delete package <?= departureEsc($row['package_name']) ?>? This cannot be undone.">
-                            <?= fragmentCsrf($csrf) ?>
-                            <input type="hidden" name="action" value="delete">
-                            <input type="hidden" name="id" value="<?= departureEsc($row['package_id']) ?>">
-                            <button class="departure-quiet danger" type="submit"<?= (int) $row['bookings'] > 0 ? ' disabled title="Has bookings — deactivate instead"' : '' ?>>Delete</button>
-                        </form>
                     </td>
                 </tr>
             <?php endforeach; ?>

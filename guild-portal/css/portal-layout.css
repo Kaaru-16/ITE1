@@ -3,7 +3,7 @@
 }
 
 .auth-mode .auth-bg {
-    background: url("../image/portal-temple.png") center top / max(127.708vw, 178vh) auto no-repeat;
+    background: url("../image/portal-temple.webp") center top / max(127.708vw, 178vh) auto no-repeat;
     mask: url("../image/portal-mask.svg") center calc(-39 * var(--auth-unit)) / 100% calc(1158 * var(--auth-unit)) no-repeat;
 }
 
@@ -444,7 +444,6 @@ html:has(body.workspace-mode) { scroll-padding-top: 96px; }
 [data-theme="dark"] #bookingDetailView input[type="date"] { color-scheme: dark; }
 #bookingDetailView .form-control option { color: var(--text-primary); }
 #bookingDetailView .btn-gold-full { min-height: 42px; padding: 0 12px; margin: 0; font-size: 14px; font-weight: 700; }
-#assignAllBookingsBtn { min-height: 36px; }
 #bookingDetailView button:disabled { opacity: 0.55; cursor: default; }
 #bookingDetailView :is(#detailRate, #detailTotal) { color: var(--detail-price); font-weight: 600; }
 

@@ -127,7 +127,7 @@ function saveLiveStaff(PDO $db, array $input, bool $signup): never
     if (in_array($password, ['admin123', 'staff123'], true)) {
         reply(['success' => false, 'message' => 'Choose a password other than a sample portal password.'], 422);
     }
-    $current = $id ? liveQuery($db, "SELECT booking_access FROM users WHERE user_id = ? AND role = 'staff'", [$id])->fetchColumn() : null;
+    $current = $id ? liveQuery($db, "SELECT booking_access FROM users WHERE user_id = ? AND role = 'staff' AND access_status <> 'deleted'", [$id])->fetchColumn() : null;
     if ($id && $current === false) {
         reply(['error' => 'Staff account not found.'], 404);
     }
@@ -160,6 +160,26 @@ function saveLiveStaff(PDO $db, array $input, bool $signup): never
     reply(['success' => true, 'message' => $signup
         ? 'Access requested. An admin must approve your account before you can sign in.'
         : 'Staff account saved.']);
+}
+
+// Removes a deleted staff account for good. Their bookings become unassigned;
+// departures and payments clear the name through their foreign keys.
+function purgeStaff(PDO $db, int $id): never
+{
+    $db->beginTransaction();
+    try {
+        if (!liveQuery($db, "SELECT 1 FROM users WHERE user_id = ? AND role = 'staff' AND access_status = 'deleted' FOR UPDATE", [$id])->fetchColumn()) {
+            $db->rollBack();
+            reply(['error' => 'This account changed. Reload the page and try again.'], 409);
+        }
+        $unassigned = liveQuery($db, 'UPDATE order_details SET assigned_user_id = NULL WHERE assigned_user_id = ?', [$id])->rowCount();
+        liveQuery($db, 'DELETE FROM users WHERE user_id = ?', [$id]);
+        $db->commit();
+    } catch (Throwable $error) {
+        if ($db->inTransaction()) $db->rollBack();
+        throw $error;
+    }
+    reply(['success' => true, 'unassigned' => $unassigned]);
 }
 
 function eligibleAssignee(PDO $db, string $id): bool
@@ -267,31 +287,6 @@ function updateLiveBooking(PDO $db, array $actor, array $input): never
     reply(['success' => true, 'bookings' => liveBookings($db, $actor)]);
 }
 
-function assignAllBookings(PDO $db, array $actor, array $input): never
-{
-    $assignee = field($input, 'assigned_to');
-    if (departureId($assignee) === null) {
-        reply(['error' => 'Select a staff member to assign all bookings.'], 422);
-    }
-    $db->beginTransaction();
-    try {
-        // Match the single-booking action's lock order before checking staff access.
-        liveQuery($db, 'SELECT order_id FROM order_details ORDER BY order_id FOR UPDATE')->closeCursor();
-        if (!eligibleAssignee($db, $assignee)) {
-            $db->rollBack();
-            reply(['error' => 'Choose an approved staff member with booking access.'], 422);
-        }
-        $assignment = liveQuery($db, 'CALL assign_all_bookings(?)', [$assignee]);
-        $updated = (int) $assignment->fetchColumn();
-        $assignment->closeCursor();
-        $db->commit();
-    } catch (Throwable $error) {
-        if ($db->inTransaction()) $db->rollBack();
-        throw $error;
-    }
-    reply(['success' => true, 'updated' => $updated, 'bookings' => liveBookings($db, $actor)]);
-}
-
 function liveSessionUser(PDO $db): ?array
 {
     if (isset($_SESSION['live_user_id'])) {
@@ -311,7 +306,7 @@ function handleLivePortal(PDO $db, string $action, array $input): never
     $user = liveSessionUser($db);
     $actor = $user ? liveUser($user, true) : null;
     $isAdmin = ($actor['role'] ?? null) === 'admin';
-    if (in_array($action, ['save_staff', 'approve_staff', 'assign_all_bookings'], true) && !$isAdmin) {
+    if (in_array($action, ['save_staff', 'approve_staff'], true) && !$isAdmin) {
         reply(['error' => 'Admin access required.'], 403);
     }
     if (in_array($action, ['dashboard_data', 'update_booking', 'update_profile', 'change_password',
@@ -388,19 +383,31 @@ function handleLivePortal(PDO $db, string $action, array $input): never
         case 'set_payment_due_date':
             handleBookingPayments($db, $actor, $action, $input);
 
-        case 'assign_all_bookings':
-            assignAllBookings($db, $actor, $input);
-
         case 'approve_staff':
             $id = (int) ($input['user_id'] ?? 0);
             $decision = field($input, 'decision');
-            if (!in_array($decision, ['approved', 'rejected', 'disabled'], true)) {
+            // Statuses each decision may start from. Deleting keeps the row, so a deleted account can be restored.
+            $from = [
+                'approved' => ['pending', 'rejected', 'disabled'],
+                'rejected' => ['pending'],
+                'disabled' => ['approved', 'deleted'],
+                'deleted' => ['rejected', 'disabled'],
+                'purge' => ['deleted'],
+            ][$decision] ?? null;
+            if (!$from) {
                 reply(['error' => 'Choose a valid access decision.'], 422);
             }
-            $updated = liveQuery($db, "UPDATE users SET access_status = ? WHERE user_id = ? AND role = 'staff'", [$decision, $id]);
-            if (!$updated->rowCount() && !liveQuery($db, "SELECT 1 FROM users WHERE user_id = ? AND role = 'staff'", [$id])->fetchColumn()) {
+            $current = liveQuery($db, "SELECT access_status FROM users WHERE user_id = ? AND role = 'staff'", [$id])->fetchColumn();
+            if ($current === false) {
                 reply(['error' => 'Staff account not found.'], 404);
             }
+            if (!in_array($current, $from, true)) {
+                reply(['error' => 'This account changed. Reload the page and try again.'], 409);
+            }
+            if ($decision === 'purge') {
+                purgeStaff($db, $id);
+            }
+            liveQuery($db, "UPDATE users SET access_status = ? WHERE user_id = ? AND access_status = ?", [$decision, $id, $current]);
             reply(['success' => true]);
 
         default:

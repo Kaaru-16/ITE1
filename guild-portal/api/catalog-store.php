@@ -29,16 +29,16 @@ function packageRows(PDO $db, array $filters = []): array
     return departureQuery($db, $sql . ' ORDER BY n.nation_name, p.package_name', $params)->fetchAll();
 }
 
+// Packages are fixed to their nation's page, so only name, price, description and visibility change.
 function savePackage(PDO $db, array $input): string
 {
     $id = departureId($input['id'] ?? null);
-    if ($id === null && ($input['id'] ?? '') !== '') {
+    if ($id === null) {
         throw new InvalidArgumentException('Choose a valid package.');
     }
     $name = is_string($input['package_name'] ?? null) ? trim($input['package_name']) : '';
     $description = is_string($input['description'] ?? null) ? trim($input['description']) : '';
     $price = is_string($input['package_price'] ?? null) ? trim($input['package_price']) : '';
-    $nation = departureId($input['nation_id'] ?? null);
     if ($name === '' || mb_strlen($name) > 80 || preg_match('/[\p{Cc}<>]/u', $name)) {
         throw new InvalidArgumentException('Enter a package name of up to 80 characters.');
     }
@@ -48,47 +48,17 @@ function savePackage(PDO $db, array $input): string
     if (!preg_match('/\A[0-9]{1,8}(?:\.[0-9]{1,2})?\z/', $price) || (float) $price <= 0) {
         throw new InvalidArgumentException('Enter a base price greater than zero with up to two decimal places.');
     }
-    if ($nation === null || !departureQuery($db, 'SELECT 1 FROM nations WHERE nation_id = ?', [$nation])->fetchColumn()) {
-        throw new InvalidArgumentException('Choose a nation.');
+    if (!departureQuery($db, 'SELECT 1 FROM packages WHERE package_id = ?', [$id])->fetchColumn()) {
+        throw new InvalidArgumentException('This package no longer exists.');
     }
-    $active = isset($input['is_active']) ? 1 : 0;
     try {
-        if ($id === null) {
-            departureQuery($db, 'INSERT INTO packages (package_name, package_price, nation_id, description, is_active) VALUES (?, ?, ?, ?, ?)',
-                [$name, $price, $nation, $description, $active]);
-            return 'Package created.';
-        }
-        if (!departureQuery($db, 'SELECT 1 FROM packages WHERE package_id = ?', [$id])->fetchColumn()) {
-            throw new InvalidArgumentException('This package no longer exists.');
-        }
-        departureQuery($db, 'UPDATE packages SET package_name = ?, package_price = ?, nation_id = ?, description = ?, is_active = ?
-            WHERE package_id = ?', [$name, $price, $nation, $description, $active, $id]);
+        departureQuery($db, 'UPDATE packages SET package_name = ?, package_price = ?, description = ?, is_active = ? WHERE package_id = ?',
+            [$name, $price, $description, isset($input['is_active']) ? 1 : 0, $id]);
         return 'Package updated.';
     } catch (PDOException $error) {
         if ((int) ($error->errorInfo[1] ?? 0) === 1062) {
             throw new InvalidArgumentException('Another package already uses that name.', 0, $error);
         }
-        throw $error;
-    }
-}
-
-function deletePackage(PDO $db, mixed $value): string
-{
-    $id = departureId($value);
-    if ($id === null) throw new InvalidArgumentException('Choose a valid package.');
-    $db->beginTransaction();
-    try {
-        $row = departureQuery($db, 'SELECT package_name FROM packages WHERE package_id = ? FOR UPDATE', [$id])->fetch();
-        if (!$row) throw new InvalidArgumentException('This package no longer exists.');
-        if (departureQuery($db, 'SELECT 1 FROM order_details WHERE package_id = ? LIMIT 1', [$id])->fetchColumn()) {
-            throw new InvalidArgumentException('This package has bookings, so it cannot be deleted. Deactivate it instead to hide it from customers.');
-        }
-        departureQuery($db, 'DELETE FROM departures WHERE package_id = ?', [$id]);
-        departureQuery($db, 'DELETE FROM packages WHERE package_id = ?', [$id]);
-        $db->commit();
-        return 'Package "' . $row['package_name'] . '" and its unbooked departures were deleted.';
-    } catch (Throwable $error) {
-        if ($db->inTransaction()) $db->rollBack();
         throw $error;
     }
 }
