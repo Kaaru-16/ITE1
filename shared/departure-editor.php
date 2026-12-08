@@ -10,7 +10,7 @@ if (empty($canManage) || !isset($edit)) {
         <input type="hidden" name="csrf" value="<?= departureEsc($_SESSION['csrf']) ?>">
         <input type="hidden" name="id" value="<?= departureEsc($edit['id'] ?? $edit['departure_id'] ?? '') ?>">
         <label>Package
-            <select name="package_id" required>
+            <select name="package_id" required data-package-days="<?= departureEsc(json_encode($packageDays ?? [])) ?>">
                 <option value="">Choose a package</option>
                 <?php departureOptions($packages, (string) ($edit['package_id'] ?? '')); ?>
             </select>
@@ -23,8 +23,11 @@ if (empty($canManage) || !isset($edit)) {
             <label><?= departureEsc($label) ?><input name="<?= $name ?>" maxlength="<?= $length ?>"
                 value="<?= departureEsc($edit[$name] ?? '') ?>" <?= in_array($name, ['category', 'operations_note'], true) ? '' : 'required' ?>></label>
         <?php endforeach; ?>
-        <label>Departure date <input name="start_date" type="date" value="<?= departureEsc($edit['start_date'] ?? '') ?>" required></label>
-        <label>Return date <input name="end_date" type="date" value="<?= departureEsc($edit['end_date'] ?? '') ?>" required></label>
+        <?php $today = bookingToday()->format('Y-m-d'); $start = (string) ($edit['start_date'] ?? ''); ?>
+        <label>Departure date <input name="start_date" type="date" min="<?= departureEsc($start !== '' && $start < $today ? $start : $today) ?>"
+            value="<?= departureEsc($start) ?>" required></label>
+        <label title="Set from the package's tour length">Return date (auto)
+            <input name="end_date" type="date" value="<?= departureEsc($edit['end_date'] ?? '') ?>" readonly tabindex="-1"></label>
         <?php foreach (['price' => 'Price', 'downpayment' => 'Down payment', 'commission' => 'Commission'] as $name => $label): ?>
             <label><?= $label ?> per traveler (PHP)
                 <input name="<?= $name ?>" type="number" min="0" max="99999999.99" step="0.01" value="<?= departureEsc($edit[$name] ?? '0') ?>" required>

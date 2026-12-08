@@ -21,7 +21,7 @@ $staffView = true;
 $notice = '';
 $filters = departureFilters($_GET);
 $edit = null;
-$options = $departures = $nations = $packages = $handlers = [];
+$options = $departures = $nations = $packages = $packageDays = $handlers = [];
 $canManage = false;
 
 try {
@@ -63,7 +63,11 @@ try {
     $options = departureRows($pdo, [], $canViewOperations);
     $departures = departureRows($pdo, $filters, $canViewOperations);
     if ($canManage) {
-        $packages = $pdo->query('SELECT package_id, package_name FROM packages ORDER BY package_name')->fetchAll(PDO::FETCH_KEY_PAIR);
+        foreach ($pdo->query('SELECT p.package_id, p.package_name, n.nation_name FROM packages p
+            JOIN nations n ON n.nation_id = p.nation_id ORDER BY p.package_name') as $row) {
+            $packages[$row['package_id']] = $row['package_name'];
+            $packageDays[$row['package_id']] = PACKAGE_JOURNEY_DAYS[strtolower($row['nation_name'])] ?? null;
+        }
         $handlers = $pdo->query("SELECT user_id, display_name FROM users WHERE access_status = 'approved'
             AND role IN ('admin','director','staff') ORDER BY display_name")->fetchAll(PDO::FETCH_KEY_PAIR);
         if ($edit === null && isset($_GET['new'])) {

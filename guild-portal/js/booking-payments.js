@@ -46,6 +46,7 @@ function renderPayments(data, populateDueDate = true) {
     if (populateDueDate) dueForm.elements.due_date.value = payment.due_date ?? '';
     recordForm.elements.amount.max = payment.balance;
     recordForm.elements.received_on.max = today;
+    dueForm.elements.due_date.min = [today, payment.due_date].filter(Boolean).sort()[0];
     dueForm.hidden = !can_edit;
     recordForm.hidden = !can_edit || payment.balance === '0.00';
     part('empty').hidden = payment.entries.length > 0;

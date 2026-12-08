@@ -4,14 +4,14 @@
 @media (prefers-reduced-motion: no-preference) {
     /* Page entrance: hero copy, then the hero art. */
     :is(.discovery-copy > *, .scene-copy > *, .scene-pricing, .scene-stops, .scene-actions) {
-        animation: rise 900ms var(--ease-out) backwards;
+        animation: rise 900ms var(--ease-out) var(--rise-delay, 0ms) backwards;
     }
-    :is(.discovery-copy, .scene-copy) > :nth-child(1) { animation-delay: 150ms; }
-    :is(.discovery-copy, .scene-copy) > :nth-child(2) { animation-delay: 300ms; }
-    :is(.discovery-copy, .scene-copy) > :nth-child(3) { animation-delay: 450ms; }
-    .scene-pricing { animation-delay: 550ms; }
-    .scene-stops { animation-delay: 650ms; }
-    .scene-actions { animation-delay: 750ms; }
+    :is(.discovery-copy, .scene-copy) > :nth-child(1) { --rise-delay: 150ms; }
+    :is(.discovery-copy, .scene-copy) > :nth-child(2) { --rise-delay: 300ms; }
+    :is(.discovery-copy, .scene-copy) > :nth-child(3) { --rise-delay: 450ms; }
+    .scene-pricing { --rise-delay: 550ms; }
+    .scene-stops { --rise-delay: 650ms; }
+    .scene-actions { --rise-delay: 750ms; }
     .discovery-hero { animation: fade 900ms ease backwards; }
     .companion { --pop-tilt: 4deg; animation: pop-in 1300ms var(--spring) 350ms backwards; }
     .scene-art { animation: settle 1800ms var(--ease-out) backwards; }
@@ -33,13 +33,20 @@
         .journey-places figure:hover .journey-photo { box-shadow: 0 12px 24px #0007, 0 0 0 2px #ffe8a0b3; }
     }
 
-    /* Scroll reveals and parallax, driven by the scroll position itself. */
+    /* Scroll reveals and parallax, driven by the scroll position itself.
+       Sections slide in from whichever edge they enter, so scrolling back up replays the motion. */
     @supports ((animation-timeline: view()) and (animation-range: entry)) {
         :is(.section-head, .card, .card-note, .guild-story h2, .story-panel, .guild-founder, .faq-intro, .faq-item,
             .journey-gallery h2, .journey-places figure, .journey-day, .package-inclusions, .reference-footer > *) {
-            animation: reveal linear backwards;
+            animation: reveal linear backwards, conceal linear forwards;
             animation-timeline: view();
-            animation-range: entry 0% cover calc(22% + var(--lag, 0%));
+            animation-range: entry 0% cover calc(22% + var(--lag, 0%)), cover calc(78% - var(--lag, 0%)) exit 100%;
+        }
+        /* The hero copy leaves through the top and returns the same way. */
+        :is(.discovery-copy > *, .scene-copy > *, .scene-pricing, .scene-stops, .scene-actions) {
+            animation: rise 900ms var(--ease-out) var(--rise-delay, 0ms) backwards, conceal linear forwards;
+            animation-timeline: auto, view();
+            animation-range: normal, exit 0% exit 100%;
         }
         /* Later columns arrive a little after the first. */
         :is(.card, .faq-item, .journey-places figure):nth-child(3n + 2) { --lag: 5%; }
@@ -62,5 +69,6 @@
 }
 
 @keyframes settle { from { opacity: .4; scale: 1.08; } }
+@keyframes conceal { to { opacity: 0; translate: 0 -48px; scale: .96; } }
 @keyframes drift-up { to { translate: 0 -14vh; } }
 @keyframes drift-down { to { translate: 0 18vh; } }

@@ -19,16 +19,11 @@ function saveDeparture(PDO $db, array $input): void
         }
         $values[$name] = $value;
     }
-    foreach (['start_date', 'end_date'] as $name) {
-        $value = $input[$name] ?? null;
-        if (!is_string($value) || !departureDate($value)) {
-            throw new InvalidArgumentException('Enter valid departure and return dates.');
-        }
-        $values[$name] = $value;
+    $start = $input['start_date'] ?? null;
+    if (!is_string($start) || !departureDate($start)) {
+        throw new InvalidArgumentException('Enter a valid departure date.');
     }
-    if ($values['end_date'] < $values['start_date']) {
-        throw new InvalidArgumentException('The return date must be on or after the departure date.');
-    }
+    $values['start_date'] = $start;
     foreach (['price', 'downpayment', 'commission'] as $name) {
         $value = $input[$name] ?? null;
         if (!is_string($value) || !preg_match('/\A[0-9]{1,8}(?:\.[0-9]{1,2})?\z/', $value)) {
@@ -55,8 +50,19 @@ function saveDeparture(PDO $db, array $input): void
         if ($current === false) {
             throw new InvalidArgumentException('This departure no longer exists.');
         }
-        if (!departureQuery($db, 'SELECT package_id FROM packages WHERE package_id = ?', [$package])->fetchColumn()) {
+        $nation = departureQuery($db, 'SELECT n.nation_name FROM packages p JOIN nations n ON n.nation_id = p.nation_id
+            WHERE p.package_id = ?', [$package])->fetchColumn();
+        if ($nation === false) {
             throw new InvalidArgumentException('Choose an existing package.');
+        }
+        // The return date follows the tour length; past dates are kept only on unchanged departures.
+        if ($current && $current['start_date'] === $start && (string) $current['package_id'] === (string) $package) {
+            $values['end_date'] = $current['end_date'];
+        } elseif ($start < bookingToday()->format('Y-m-d')) {
+            throw new InvalidArgumentException('Choose a departure date from today onward.');
+        } else {
+            $values['end_date'] = bookingReturnDate($start, $nation)
+                ?? throw new InvalidArgumentException('This package has no tour length set.');
         }
         if ($current !== null) {
             if ($capacity < confirmedDepartureGuests($db, $id)) {

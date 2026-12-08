@@ -46,15 +46,6 @@
 
 .natlan-page .scene-copy h1 { color: #fff2d9; }
 
-/* The emblem is a transparent crop of the supplied Natlan mark. */
-.natlan-emblem {
-    flex: 0 0 auto;
-    width: 7.03125vw;
-    height: 7.03125vw;
-    background: url("../image/natlan-emblem.png") center / 100% 135% no-repeat;
-    mix-blend-mode: screen;
-}
-
 /* Warm Natlan button colors. */
 .natlan-page .booking-button {
     border-color: rgba(255, 230, 158, .9);

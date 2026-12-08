@@ -79,7 +79,11 @@ function handleBookingPayments(PDO $db, array $actor, string $action, array $inp
             $error = recordBookingPayment($db, $actor, $reference, $summary, $input, $today);
         } else {
             $due = $input['due_date'] ?? null;
-            $error = !is_string($due) || ($due !== '' && !departureDate($due)) ? 'Enter a valid due date.' : null;
+            $error = match (true) {
+                !is_string($due) || ($due !== '' && !departureDate($due)) => 'Enter a valid due date.',
+                $due !== '' && $due < $today && $due !== $booking['payment_due_date'] => 'Choose a due date from today onward.',
+                default => null,
+            };
             if (!$error) {
                 liveQuery($db, 'UPDATE order_details SET payment_due_date = ? WHERE order_id = ?',
                     [$due === '' ? null : $due, $reference]);

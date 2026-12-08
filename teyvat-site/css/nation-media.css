@@ -1,4 +1,4 @@
-@import url("shared-media.css?v=4");
+@import url("shared-media.css?v=5");
 @media (min-width: 1101px) {
     .reference-footer { position: relative; padding: 0; }
     .reference-footer > a { position: absolute; left: 25.2083%; top: 5.2083vw; }

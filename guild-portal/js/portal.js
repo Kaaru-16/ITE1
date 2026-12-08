@@ -1,6 +1,7 @@
 import { bindProfileForms } from './account-settings.js';
-import { formatPaymentAmount, openBookingPayments, paymentPreferenceLabel } from './booking-payments.js?v=3';
+import { formatPaymentAmount, openBookingPayments, paymentPreferenceLabel } from './booking-payments.js?v=4';
 import { bindFragmentView } from './fragment-view.js?v=2';
+import { bindReturnDate } from './departure-dates.js?v=1';
 import { post, request } from './portal-api.js';
 import { bindWorkspaceMenu, renderWorkspaceIdentity } from './workspace-menu.js';
 import './theme.js?v=2';
@@ -954,6 +955,7 @@ const fragmentViews = {
     passengers: bindFragmentView(byId('passengerRecordsView'), 'passengers.php', 'passengers', 'Passenger records')
 };
 
+bindReturnDate(byId('departureInventoryView'));
 bindAuthEvents();
 bindPasswordVisibility(byId('passwordForm'));
 bindWorkspaceEvents();
