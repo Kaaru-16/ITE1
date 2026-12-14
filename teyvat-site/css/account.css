@@ -119,7 +119,7 @@
 .account-booking { align-items: stretch; }
 .account-booking .account-stack { grid-template-rows: auto 1fr; }
 .account-booking .inquiry-panel { display: flex; flex-direction: column; height: 100%; }
-.account-booking .inquiry-panel > :last-child { flex: 1; }
+.account-booking .inquiry-panel > :is(.account-scroll, form, .account-facts):last-child { flex: 1; }
 .account-booking :is(form, form .inquiry-fields) { height: 100%; }
 .account-booking .account-scroll { display: flex; flex-direction: column; }
 .account-booking .account-totals { margin-top: auto; }

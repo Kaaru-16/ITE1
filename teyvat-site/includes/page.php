@@ -203,12 +203,6 @@ function countdown(string $date, bool $endOfDay): string
 }
 
 // Page top: logo, account icon and heading, like the Guild Portal. Sign-in pages pass $chrome = false (logo and card only).
-// A site file URL stamped with its change time, so browsers load an edited file instead of an old cached copy.
-function assetUrl(string $path): string
-{
-    return e($path . '?v=' . filemtime(dirname(__DIR__) . '/' . $path));
-}
-
 // $subtitle: line under the heading, $styles: extra CSS files, $scripts: extra js/ files, $back: [href, label] link beside the heading.
 function pageStart(string $title, string $subtitle = '', bool $chrome = true, array $styles = [], array $scripts = [], array $back = []): void
 {
@@ -229,13 +223,13 @@ function pageStart(string $title, string $subtitle = '', bool $chrome = true, ar
     <link rel="icon" href="image/site-icon.png" type="image/png">
 <?php foreach (['css/company.css', 'css/company-media.css', 'css/inquiry.css', ...$styles, '../shared/css/motion.css',
                 'css/account.css', '../shared/css/profile.css', '../shared/css/card.css'] as $style): ?>
-    <link rel="stylesheet" href="<?= assetUrl($style) ?>">
+    <link rel="stylesheet" href="<?= e($style) ?>">
 <?php endforeach; ?>
 <?php if ($chrome): ?>
     <script src="js/theme.js"></script>
 <?php endif; ?>
 <?php foreach (['email-field', 'phone-field', ...$scripts, 'account'] as $script): // a name in js/, or a path ending in .js ?>
-    <script src="<?= assetUrl(str_ends_with($script, '.js') ? $script : "js/$script.js") ?>" defer></script>
+    <script src="<?= e(str_ends_with($script, '.js') ? $script : "js/$script.js") ?>" defer></script>
 <?php endforeach; ?>
 </head>
 <body class="landing-page account-page<?= $chrome ? ' traveler-page' : '' ?>">

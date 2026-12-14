@@ -2,6 +2,8 @@
 
 const TEYVAT_GUILD_SESSION = 'teyvat_guild';
 const TEYVAT_CUSTOMER_SESSION = 'teyvat_customer';
+// Sign-ins last a working day without activity (PHP's default is 24 minutes).
+const TEYVAT_SESSION_IDLE_SECONDS = 8 * 60 * 60;
 
 function startTeyvatSession(string $name): bool
 {
@@ -18,6 +20,8 @@ function startTeyvatSession(string $name): bool
         'cookie_httponly' => true,
         'cookie_secure' => $secure,
         'cookie_samesite' => 'Lax',
+        // Both sessions share one folder, so they need the same limit or the shorter one deletes the other.
+        'gc_maxlifetime' => (string) TEYVAT_SESSION_IDLE_SECONDS,
     ];
 
     // Apache may have already locked some settings with php_admin_value.

@@ -25,6 +25,7 @@ if (in_array($action, ['login', 'signup', 'logout', 'update_booking', 'save_staf
 try {
     require dirname(__DIR__, 2) . '/database/connection.php';
     require __DIR__ . '/mysql-store.php';
+    purgeOverdueBookings($pdo);
     handleLivePortal($pdo, $action, $input);
 } catch (Throwable $error) {
     error_log('Guild Portal: ' . $error->getMessage());

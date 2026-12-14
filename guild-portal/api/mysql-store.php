@@ -3,6 +3,7 @@
 require_once dirname(__DIR__, 2) . '/shared/passwords.php';
 require_once dirname(__DIR__, 2) . '/database/departures.php';
 require_once __DIR__ . '/payment-store.php';
+require_once dirname(__DIR__, 2) . '/shared/booking-notices.php';
 require_once __DIR__ . '/catalog-store.php';
 
 function liveQuery(PDO $db, string $sql, array $params = []): PDOStatement
@@ -278,6 +279,9 @@ function updateLiveBooking(PDO $db, array $actor, array $input): never
         liveQuery($db, 'UPDATE order_details SET order_status = ?, assigned_user_id = ? WHERE order_id = ?',
             [$status, $assignedId, $reference]);
         $db->commit();
+        if ($status === 'Confirmed' && $booking['order_status'] !== 'Confirmed') {
+            sendBookingNotice($db, $reference, 'confirmed');
+        }
     } catch (Throwable $error) {
         if ($db->inTransaction()) {
             $db->rollBack();

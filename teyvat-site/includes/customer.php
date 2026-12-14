@@ -208,6 +208,7 @@ function currentCustomer(): ?array
     if ($customer !== false) return $customer;
     $customer = null;
     purgeDueAccounts(db());
+    purgeOverdueBookings(db());
     if (isset($_SESSION['customer_id'], $_SESSION['customer_credential'])) {
         $row = departureQuery(db(), 'SELECT customer_id, customer_name AS full_name, customer_email AS email, customer_cell AS phone,
                 profile_photo, delete_after, password_hash FROM customer_data WHERE customer_id = ? AND password_hash IS NOT NULL',

@@ -68,6 +68,24 @@ function invoiceNumber(string $orderId): string
     return 'INV-' . bookingToday()->format('Ymd') . '-' . str_pad($orderId, 6, '0', STR_PAD_LEFT);
 }
 
+// Unpaid bookings that staff have not confirmed are deleted this many days after their payment deadline.
+const OVERDUE_GRACE_DAYS = 3;
+
+// The day an unpaid booking with this payment deadline is deleted.
+function overdueDeletionDate(string $due): string
+{
+    return (new DateTimeImmutable($due))->modify('+' . (OVERDUE_GRACE_DAYS + 1) . ' days')->format('Y-m-d');
+}
+
+// Deletes unpaid, unconfirmed bookings once their deadline is OVERDUE_GRACE_DAYS behind.
+// shortcut: runs on traveler and Guild Portal requests instead of a scheduled job.
+function purgeOverdueBookings(PDO $db): void
+{
+    departureQuery($db, "DELETE FROM order_details WHERE payment_due_date < ? AND TRIM(order_status) <> 'Confirmed'
+        AND NOT EXISTS (SELECT 1 FROM order_payments p WHERE p.order_id = order_details.order_id)",
+        [bookingToday()->modify('-' . OVERDUE_GRACE_DAYS . ' days')->format('Y-m-d')]);
+}
+
 // Pay within 7 days, but no later than the day before departure.
 function paymentDeadline(string $departureDate): string
 {

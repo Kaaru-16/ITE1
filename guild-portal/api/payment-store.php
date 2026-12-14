@@ -78,6 +78,7 @@ function handleBookingPayments(PDO $db, array $actor, string $action, array $inp
         }
 
         $summary = paymentSummary($db, $booking, $reference);
+        $wasPaid = $summary['status'] === 'Paid';
         if ($action === 'record_payment') {
             $error = recordBookingPayment($db, $actor, $reference, $summary, $input, $today);
         } else {
@@ -99,6 +100,9 @@ function handleBookingPayments(PDO $db, array $actor, string $action, array $inp
         $booking = loadPaymentBooking($db, $actor, $reference, true);
         $summary = paymentSummary($db, $booking, $reference);
         $db->commit();
+        if (!$wasPaid && $summary['status'] === 'Paid') {
+            sendBookingNotice($db, $reference, 'paid');
+        }
         reply(['success' => true, 'payment' => $summary, 'can_edit' => true, 'today' => $today]);
     } catch (Throwable $error) {
         if ($db->inTransaction()) $db->rollBack();

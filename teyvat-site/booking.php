@@ -79,7 +79,8 @@ pageStart($booking['invoice_no'] ?? 'Booking ' . $orderId, $booking['package_nam
     <section class="inquiry-dialog account-card" aria-labelledby="payment-heading"><div class="inquiry-panel">
         <header class="account-card-head"><h2 id="payment-heading">Payment</h2><?= paymentPill($payment) ?></header>
         <?php if ($payment['due_date'] && $payment['balance'] !== '0.00'): ?>
-            <p class="account-deadline"><span class="inquiry-eyebrow">Payment deadline · <?= displayDate($payment['due_date']) ?></span><?= countdown($payment['due_date'], true) ?></p>
+            <p class="account-deadline"><span class="inquiry-eyebrow">Payment deadline · <?= displayDate($payment['due_date']) ?><?php if ($payment['overdue'] && $payment['paid'] === '0.00' && $booking['order_status'] !== 'Confirmed'): ?>
+                · Cancelled <?= displayDate(overdueDeletionDate($payment['due_date'])) ?> unless paid<?php endif; ?></span><?= countdown($payment['due_date'], true) ?></p>
         <?php endif; ?>
         <div class="account-facts">
             <?= factTile('Paid', departureMoney($payment['paid']), 'green', 'of ' . departureMoney($payment['total']) . ' total') ?>
