@@ -3,11 +3,14 @@
 require_once dirname(__DIR__, 2) . '/shared/payment-methods.php';
 require_once dirname(__DIR__, 2) . '/database/invoices.php';
 
+// The traveler's payment choice: label for display, code to preselect "Payment method" (js/booking-payments.js).
 function paymentPreferenceFields(array $booking): array
 {
+    $code = $booking['preferred_payment_method'] ?? '';
     return [
         'preference' => $booking['payment_preference'],
-        'preferred_method' => PAYMENT_METHODS[$booking['preferred_payment_method'] ?? ''] ?? null,
+        'preferred_method' => PAYMENT_METHODS[$code] ?? null,
+        'preferred_method_code' => isset(PAYMENT_METHODS[$code]) ? $code : null,
     ];
 }
 

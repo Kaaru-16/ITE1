@@ -13,27 +13,6 @@ function inquiryResponse(int $status, array $body): never
     exit;
 }
 
-function updatePaymentPreference(array $input, array $customer): never
-{
-    $choice = $input['preference'] ?? null;
-    $method = $input['method'] ?? null;
-    $methods = array_diff_key(PAYMENT_METHODS, ['other' => true]);
-    if (!in_array($choice, ['instructions', 'later'], true)) {
-        inquiryResponse(422, ['success' => false, 'message' => 'Choose a valid payment option.']);
-    }
-    if ($method !== null && ($choice !== 'instructions' || !is_string($method) || !isset($methods[$method]))) {
-        inquiryResponse(422, ['success' => false, 'message' => 'Choose a listed payment method.']);
-    }
-    $orderId = departureId($input['order'] ?? null);
-    if (!customerBooking(db(), (string) $customer['customer_id'], $orderId)) {
-        inquiryResponse(404, ['success' => false, 'message' => 'That booking was not found in your account.']);
-    }
-    departureQuery(db(), "UPDATE order_details SET payment_preference = ?,
-        preferred_payment_method = CASE WHEN ? = 'later' THEN NULL ELSE COALESCE(?, preferred_payment_method) END
-        WHERE order_id = ?", [$choice, $choice, $method, $orderId]);
-    inquiryResponse(200, ['success' => true, 'methods' => $choice === 'instructions' ? $methods : []]);
-}
-
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     header("Allow: POST");
     inquiryResponse(405, ["success" => false, "message" => "Method not allowed."]);
@@ -58,11 +37,10 @@ if (!validCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
 if (!$customer) {
     inquiryResponse(401, ['success' => false, 'signIn' => true, 'message' => 'Sign in to book your journey.']);
 }
-session_write_close();
-
-if (($_GET['action'] ?? '') === 'payment_preference') {
-    updatePaymentPreference($data, $customer);
+if ($customer['delete_after']) {
+    inquiryResponse(409, ['success' => false, 'message' => 'Your account is scheduled for deletion. Choose Keep my account in Account Settings to book again.']);
 }
+session_write_close();
 
 // Package mapping
 $packages = [
@@ -86,6 +64,9 @@ $travelers = is_int($travelerCount) || is_string($travelerCount)
 $requests = $data["requests"] ?? "";
 $departure = isset($data['departure']) ? departureId($data['departure']) : null;
 $addons = $data['addons'] ?? [];
+// Pay later, or the method staff should send instructions for.
+$payment = $data['payment'] ?? '';
+$paymentMethod = is_string($payment) && isset(TRAVELER_PAYMENT_METHODS[$payment]) ? $payment : null;
 
 $errors = [];
 if (isset($data['departure']) && $departure === null) {
@@ -103,6 +84,9 @@ if ($travelers === false || $travelers < 1 || $travelers > 1000000) {
 }
 if (!is_array($addons) || array_filter($addons, static fn($code) => !is_string($code) || !isset(BOOKING_ADDONS[$code]))) {
     $errors["addons"] = "Choose listed add-ons only.";
+}
+if ($payment !== 'later' && $paymentMethod === null) {
+    $errors["payment"] = "Choose how you will pay.";
 }
 if (!is_string($requests) || strlen(trim($requests)) > 65535) {
     $errors["requests"] = "Shorten your special requests.";
@@ -148,15 +132,18 @@ try {
     $dueDate = paymentDeadline($travelDate);
     // A flexible booking keeps its tour rate in departure_rate for the Director to match.
     departureQuery($pdo, 'INSERT INTO order_details (customer_id, package_id, pax_number, travel_date, order_status, order_req,
-            addons, payment_total, payment_due_date, departure_id, departure_rate, departure_downpayment)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [$customer['customer_id'], $package['package_id'], $travelers, $travelDate,
+            addons, payment_total, payment_due_date, payment_preference, preferred_payment_method, departure_id, departure_rate,
+            departure_downpayment)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', [$customer['customer_id'], $package['package_id'], $travelers, $travelDate,
         'Pending', trim($requests) ?: null, implode(',', array_column(array_slice($lines, 1), 'item_code')), $total, $dueDate,
-        $scheduled ? $departure : null, $rate, $scheduled['downpayment'] ?? null]);
+        $paymentMethod ? 'instructions' : 'later', $paymentMethod, $scheduled ? $departure : null, $rate, $scheduled['downpayment'] ?? null]);
     $orderId = $pdo->lastInsertId();
     $invoice = invoiceNumber($orderId);
     departureQuery($pdo, 'UPDATE order_details SET invoice_no = ? WHERE order_id = ?', [$invoice, $orderId]);
     if (trim($phone) !== '') {
-        departureQuery($pdo, 'UPDATE customer_data SET customer_cell = ? WHERE customer_id = ?', [trim($phone), $customer['customer_id']]);
+        // Only fills in a missing number; changing it needs Account Settings and an email code.
+        departureQuery($pdo, 'UPDATE customer_data SET customer_cell = ? WHERE customer_id = ? AND customer_cell IS NULL',
+            [trim($phone), $customer['customer_id']]);
     }
     $pdo->commit();
 

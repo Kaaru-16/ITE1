@@ -14,26 +14,31 @@ pageStart('My Bookings', PRICE_NOTE);
             <a class="inquiry-primary" href="departures.php">See tour departures</a></div>
     </section>
 <?php endif; ?>
-<div class="account-columns">
+<div class="account-columns account-list">
     <?php foreach ($bookings as $booking): $payment = $booking['payment']; ?>
         <article class="inquiry-dialog account-card">
             <div class="inquiry-panel">
                 <header class="inquiry-header">
                     <span class="inquiry-eyebrow"><?= e($booking['invoice_no'] ?? 'Booking ' . $booking['order_id']) ?></span>
                     <h2><?= e($booking['package_name']) ?></h2>
-                    <span class="inquiry-status"><?= e($booking['order_status']) ?></span>
+                    <div class="account-pills"><?= statusPill($booking['order_status']) ?><?= paymentPill($payment) ?></div>
                 </header>
-                <div class="inquiry-summary">
-                    <div class="inquiry-summary-row"><span>Departure</span><strong><?= e($booking['tour_code'] ?? 'To be scheduled') ?> · <?= displayDate($booking['travel_date']) ?></strong></div>
-                    <div class="inquiry-summary-row"><span>Passengers recorded</span><strong><?= count(orderPassengers($booking['passengers'])) ?> of <?= (int) $booking['pax_number'] ?></strong></div>
-                    <div class="inquiry-summary-row"><span>Balance</span><strong><?= departureMoney($payment['balance']) ?> · <?= e($payment['status']) ?></strong></div>
-                    <?php if ($payment['due_date'] && $payment['balance'] !== '0.00'): ?>
-                        <div class="inquiry-summary-row"><span>Payment due <?= displayDate($payment['due_date']) ?></span><?= countdown($payment['due_date'], true) ?></div>
-                    <?php endif; ?>
-                    <?php if ($booking['travel_date'] >= $today): ?>
-                        <div class="inquiry-summary-row"><span>Departs in</span><?= countdown($booking['travel_date'], false) ?></div>
-                    <?php endif; ?>
+                <div class="account-facts">
+                    <?= factTile('Departure', displayDate($booking['travel_date']), '', $booking['tour_code'] ?? 'To be scheduled') ?>
+                    <?= passengerTile($booking) ?>
+                    <?= factTile('Balance', departureMoney($payment['balance']), 'gold') ?>
                 </div>
+                <?php $due = $payment['due_date'] && $payment['balance'] !== '0.00'; $upcoming = $booking['travel_date'] >= $today; ?>
+                <?php if ($due || $upcoming): ?>
+                    <div class="inquiry-summary">
+                        <?php if ($due): ?>
+                            <div class="inquiry-summary-row"><span>Payment due <?= displayDate($payment['due_date']) ?></span><?= countdown($payment['due_date'], true) ?></div>
+                        <?php endif; ?>
+                        <?php if ($upcoming): ?>
+                            <div class="inquiry-summary-row"><span>Departs in</span><?= countdown($booking['travel_date'], false) ?></div>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
                 <a class="inquiry-change" href="booking.php?ref=<?= e($booking['order_id']) ?>">View invoice &amp; passengers</a>
             </div>
         </article>

@@ -25,6 +25,7 @@
     --line: #ffffff17;
     --text: #f3f4f6;
     --muted: #c3cdd9;
+    --error: #ff9c9c;
     --tint: #20202085;
     --scheme: dark;
     color-scheme: var(--scheme);
@@ -39,13 +40,14 @@
     --stripe: #0f172a08;
     --tint: transparent;
     --scheme: light;
-    --inquiry-error: #b42318;
+    --error: #b42318;
 }
 .traveler-page, .traveler-page .inquiry-dialog {
     --inquiry-accent: var(--accent);
     --inquiry-border: var(--line);
     --inquiry-muted: var(--muted);
     --inquiry-surface: var(--control);
+    --inquiry-error: var(--error);
 }
 .account-world {
     display: grid;
@@ -67,13 +69,13 @@
 /* On traveler pages the cards (and the booking dialog) take the Guild Portal card look. */
 .traveler-page .inquiry-dialog { border-color: var(--line); background: var(--surface); color: var(--text); box-shadow: 0 12px 34px #0003; }
 .traveler-page :is(.inquiry-close, .inquiry-code-list) { background: var(--surface); }
-.traveler-page .inquiry-dialog :is(.inquiry-secondary, .inquiry-options button, .inquiry-review, .inquiry-payment-method select) { border-color: var(--line); }
+.traveler-page .inquiry-dialog :is(.inquiry-secondary, .inquiry-options button, .inquiry-review, .inquiry-fields select) { border-color: var(--line); }
 .traveler-page .inquiry-review dt, .traveler-page .inquiry-fields ::placeholder { color: var(--muted); }
-.traveler-page .inquiry-fields :is(input, textarea) { color-scheme: var(--scheme); }
+.traveler-page .inquiry-fields :is(input, textarea, select) { color-scheme: var(--scheme); }
 .traveler-page .inquiry-primary { --inquiry-accent: var(--gold); }
 /* Inputs take their size, padding and border from inquiry.css (so the phone picker keeps room for its flag). */
 .account-card select { min-height: 48px; padding: 11px 16px; border: 1px solid var(--inquiry-border); border-radius: 12px; }
-.account-card :is(select, .inquiry-fields :is(input, textarea)), .inquiry-payment-method select { background: var(--control); color: var(--text); font: inherit; }
+.account-card :is(select, .inquiry-fields :is(input, textarea)) { background: var(--control); color: var(--text); font: inherit; }
 .account-card .inquiry-fields input[readonly] { background: transparent; color: var(--inquiry-muted); }
 .account-card .inquiry-fields .wide, .account-card .inquiry-actions { grid-column: 1 / -1; }
 .account-card a:not(.inquiry-primary) { color: var(--inquiry-accent); }
@@ -90,6 +92,8 @@
 /* Sign-in pages: only the card centred on the background, like the Guild Portal sign-in. */
 .account-world.account-auth { align-content: center; justify-items: center; padding-top: 6vw; }
 .account-auth .account-flash { justify-self: center; }
+/* Sign-in and sign-up card: a little see-through over the scenery, blurred so the text stays readable. */
+.account-auth .account-card { background: #303233c7; backdrop-filter: blur(10px); }
 /* Logo at the top left, sized and placed like the Guild Portal bar; it stays put on scroll like the profile icon and links back to the site. */
 .auth-home { position: fixed; top: 15px; left: clamp(18px, 3.888889vw, 56px); z-index: 12; }
 .auth-home img { display: block; width: 76px; height: 51px; object-fit: contain; filter: drop-shadow(0 1px 5px #08111ca1); }
@@ -108,6 +112,19 @@
 .password-toggle:focus-visible { outline: 2px solid var(--inquiry-accent); outline-offset: -4px; border-radius: 9px; }
 .password-field:has(input[type="password"]) .eye-slash { display: none; }
 .account-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 2vw; align-items: start; }
+.account-stack { display: grid; gap: 2vw; } /* cards stacked in one column (booking page: payment over trip) */
+/* Booking page: the cards reach the logo and avatar edges and the columns end level. A card's spare height goes to its last block: */
+/* the invoice totals sit at the bottom, the passenger form spreads its fields, and the trip tiles sit at the bottom. */
+.traveler-page .account-world:has(> .account-booking) { padding-inline: clamp(18px, 3.888889vw, 56px); }
+.account-booking { align-items: stretch; }
+.account-booking .account-stack { grid-template-rows: auto 1fr; }
+.account-booking .inquiry-panel { display: flex; flex-direction: column; height: 100%; }
+.account-booking .inquiry-panel > :last-child { flex: 1; }
+.account-booking :is(form, form .inquiry-fields) { height: 100%; }
+.account-booking .account-scroll { display: flex; flex-direction: column; }
+.account-booking .account-totals { margin-top: auto; }
+.account-booking form .inquiry-fields { align-content: space-between; }
+.account-booking .account-facts { align-content: end; }
 
 .account-flash { justify-self: start; }
 /* Flash messages and back links sit on the photo background, so they get the card colour for contrast. */
@@ -115,12 +132,46 @@
 
 /* Tables and figures inside cards. */
 .account-table { width: 100%; border-collapse: collapse; }
-.account-table :is(th, td) { padding: 12px 10px; border-bottom: 1px solid var(--inquiry-border); text-align: left; vertical-align: top; }
+.account-table :is(th, td) { padding: 9px 10px; border-bottom: 1px solid var(--inquiry-border); text-align: left; vertical-align: top; }
+.account-table td small { display: block; color: var(--inquiry-muted); font-size: 12.5px; } /* quantity × unit price under an invoice item */
 .account-table thead th { color: var(--inquiry-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; }
 .account-table .num { text-align: right; white-space: nowrap; }
 .account-scroll { overflow-x: auto; }
 .account-countdown { font: 700 clamp(24px, 2.6vw, 40px)/1.2 Lora, Georgia, serif; color: var(--inquiry-accent); }
 .account-countdown.overdue, .overdue { color: var(--inquiry-error); }
+/* Status pills (statusPill() in includes/page.php): to do is gold, in review blue, done green, overdue red. */
+.traveler-page { --pill-gold: #f6d18f; --pill-blue: #a9cdf5; --pill-green: #8fdcb2; }
+[data-theme="light"] .traveler-page { --pill-gold: #8a5a00; --pill-blue: #1d4f91; --pill-green: #0f6b3f; }
+.account-pill { display: inline-block; padding: 3px 12px; border: 1px solid; border-radius: 999px; background: color-mix(in srgb, currentColor 14%, transparent); font: 600 13px/1.5 Inter, Arial, sans-serif; white-space: nowrap; }
+.account-pill:is([data-status="pending"], [data-status="unpaid"]) { color: var(--pill-gold); }
+.account-pill:is([data-status="in-review"], [data-status="partially-paid"]) { color: var(--pill-blue); }
+.account-pill:is([data-status="confirmed"], [data-status="paid"]) { color: var(--pill-green); }
+.account-pill[data-status="overdue"] { color: var(--inquiry-error); }
+.account-pills, .account-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.account-card-head { justify-content: space-between; }
+/* Key figures (factTile()): small label, large value; gold for what is still owed or missing, green for what is done. */
+.account-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 12px; }
+.account-fact { display: grid; align-content: start; gap: 4px; padding: 12px 16px; border: 1px solid var(--inquiry-border); border-radius: 16px; background: var(--inquiry-surface); }
+.account-fact > span { color: var(--inquiry-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; }
+.account-fact strong { font: 700 20px/1.3 Lora, Georgia, serif; overflow-wrap: anywhere; }
+.account-fact small { color: var(--inquiry-muted); font-size: 12.5px; }
+.account-fact[data-tone="gold"] strong { color: var(--inquiry-accent); }
+.account-fact[data-tone="green"] strong { color: var(--pill-green); }
+.account-deadline { display: grid; gap: 2px; margin: 0; }
+.account-list .account-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* My Bookings: two tiles a row, the balance on its own */
+.account-list .account-facts > :last-child { grid-column: 1 / -1; }
+@media (max-width: 36rem) { /* phones: two tiles a row, an odd last tile full width */
+    .account-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .account-facts > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .account-fact { padding: 10px 12px; }
+    .account-fact strong { font-size: 16px; }
+}
+/* Invoice: plain details in the text colour, so the gold balance row stands out. */
+.account-card .inquiry-summary-row strong { color: var(--text); }
+.account-card .inquiry-summary { gap: 8px; padding: 14px 18px; }
+/* Heading row: title on the left, a back link on the right (pageStart $back). */
+.traveler-page .section-header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.account-table .account-balance :is(th, td) { border-bottom: 0; color: var(--inquiry-accent); font: 700 20px/1.3 Lora, Georgia, serif; }
 
 /* Tour departures (shared/departure-content.php): the shared list in the card look, on the page background. */
 .account-world .departure-panel { margin: 0; color: var(--text); font: 400 14px/1.5 Inter, Arial, sans-serif; }
@@ -151,7 +202,23 @@
 .account-inline { display: flex; gap: 8px; }
 .account-card .account-inline button { flex: none; min-height: 48px; padding: 8px 18px; border-radius: 24px; font: 600 14px/1.3 Inter, Arial, sans-serif; white-space: nowrap; }
 .account-card .inquiry-field[hidden] { display: none; }
+/* Email code (sign-up and Account Settings): 6 digit boxes, green when the code is right and red when it is wrong. */
+.account-code { display: flex; gap: 10px; }
+.account-world { --code-ok: #5fd38d; }
+/* The long selector outranks the shared input look (shared/css/card.css) on traveler pages. */
+.account-world .account-card .inquiry-fields .account-code input[inputmode] { width: 48px; height: 52px; padding: 0; text-align: center; font: 700 20px/1 Inter, Arial, sans-serif; }
+.account-world .account-card .inquiry-fields .account-code input[inputmode][data-state="ok"] { border-color: var(--code-ok); background: #5fd38d1f; color: var(--code-ok); }
+.account-world .account-card .inquiry-fields .account-code input[inputmode][data-state="bad"] { border-color: var(--inquiry-error); background: #ff9c9c1f; color: var(--inquiry-error); }
+/* Code boxes: the red shows as the border only; the box with the cursor gets the yellow focus ring, never a red one. */
+.account-world .account-card .inquiry-fields .account-code input[inputmode]:not(:focus) { outline: none; }
+.account-world .account-card .inquiry-fields .account-code input[inputmode]:focus { outline: 2px solid #ffd054; outline-offset: 3px; box-shadow: none; }
+/* Account deletion: red button and the "Do you want to continue?" dialog. */
+.account-card .account-danger, .account-confirm button { min-height: 48px; padding: 8px 22px; border-radius: 24px; font: 600 14px/1.3 Inter, Arial, sans-serif; }
+.account-card .account-danger, .account-confirm .account-danger { border-color: var(--inquiry-error); color: var(--inquiry-error); }
+.account-confirm { width: min(460px, calc(100% - 32px)); border-radius: 24px; }
+.account-confirm .inquiry-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.account-confirm .inquiry-panel h2 { font-size: 26px; }
 /* Account Settings photo: the Guild Portal editor (shared/css/profile.css) in normal flow, the error under the hint. */
 .inquiry-field.profile-photo-field { display: block; }
 .profile-photo-field .inquiry-field-error:not(:empty) { display: block; margin-top: 8px; }
-.account-verified { color: var(--inquiry-accent); }
+.account-verified { color: var(--code-ok); }

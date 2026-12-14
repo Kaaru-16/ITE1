@@ -51,3 +51,26 @@
     font: 600 14px "Inter Tight", Arial, sans-serif;
 }
 :is(.profile-actions .btn-gold-full, .traveler-page .account-card .inquiry-primary):not(:disabled):hover { background: var(--profile-action-hover); }
+
+/* Type-to-find list under a text input (shared/js/suggest-field.js), e.g. Nationality. */
+.suggest-field { position: relative; display: block; }
+.suggest-field input { width: 100%; }
+.suggest-list {
+    position: absolute;
+    z-index: 5;
+    top: calc(100% + 6px);
+    left: 0;
+    width: 100%;
+    max-height: 12rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    border: 1px solid var(--profile-outline);
+    border-radius: 12px;
+    background: var(--profile-surface);
+    box-shadow: 0 4px 12px #0a111d66;
+}
+.suggest-list li { padding: 7px 10px; border-radius: 7px; color: var(--profile-text); font: 400 14px "Inter Tight", Arial, sans-serif; cursor: pointer; }
+.suggest-list li:is(:hover, [aria-selected="true"]) { background: var(--profile-input); color: var(--profile-action); }

@@ -1,7 +1,7 @@
 /* Profile menu, avatar and photo editor: one look for the Guild Portal, the traveler pages and the public site menu. */
 /* Each site only places the menu (guild-portal/css/portal-layout.css, teyvat-site/css/shared.css and account.css). */
-/* The colours are the Guild Portal's; its Account Settings and the signed-in traveler pages use them too (shared/css/card.css). */
-:is(.profile-menu, .profile-photo-field, .profile-grid, .traveler-page) {
+/* The colours are the Guild Portal's; its Account Settings and the signed-in traveler pages use them too (shared/css/card.css), and so do the type-to-find lists (.suggest-field). */
+:is(.profile-menu, .profile-photo-field, .profile-grid, .traveler-page, .suggest-field) {
     --profile-surface: #131b26;
     --profile-line: #ffffff17;
     --profile-text: #f3f4f6;
@@ -20,7 +20,7 @@
     --profile-action-hover: #ffe08a;
     --profile-action-ink: #0a131d;
 }
-[data-theme="light"] :is(.profile-menu, .profile-photo-field, .profile-grid, .traveler-page) {
+[data-theme="light"] :is(.profile-menu, .profile-photo-field, .profile-grid, .traveler-page, .suggest-field) {
     --profile-surface: #fff;
     --profile-line: #0f172a1f;
     --profile-text: #0f172a;

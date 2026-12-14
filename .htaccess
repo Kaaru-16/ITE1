@@ -7,3 +7,7 @@ RewriteEngine On
 RewriteCond %{REQUEST_URI} ^(.*/)$
 RewriteRule ^$ %1teyvat-site/company.html [R=302,L]
 RedirectMatch 404 "/(?:\.|database/|tests/|[^/]+/includes/|shared/[^/]+\.php$|[^/]+-store\.php$)"
+# No version tags on CSS/JS links: browsers check for a newer copy on every load (unchanged files answer "304 Not Modified").
+<FilesMatch "\.(css|js|json)$">
+    Header set Cache-Control "no-cache"
+</FilesMatch>

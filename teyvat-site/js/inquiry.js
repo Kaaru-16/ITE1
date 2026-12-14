@@ -16,8 +16,6 @@
 
     const page = new URL(window.location.href);
     const apiUrl = new URL("api/submit-inquiry.php", page);
-    const paymentUrl = new URL(apiUrl);
-    paymentUrl.searchParams.set("action", "payment_preference");
     const accountUrl = new URL("api/account.php", page);
     // Booking needs sign-in; api/account.php also gives the CSRF token and add-ons.
     let account = { signedIn: false, addons: {} };
@@ -86,6 +84,13 @@
                     <label for="inquiry-requests">Special requests (optional)</label>
                     <textarea id="inquiry-requests" name="requests" rows="1" placeholder="Dietary needs, accessibility..."></textarea>
                 </div>
+                <div class="inquiry-field">
+                    <label for="inquiry-payment">Payment method *</label>
+                    <select id="inquiry-payment" name="payment" aria-describedby="inquiry-payment-hint" required>
+                        <option value="">Choose how you will pay</option>
+                    </select>
+                    <p class="inquiry-hint" id="inquiry-payment-hint">Staff send payment instructions after confirming availability.</p>
+                </div>
                 <fieldset class="inquiry-field inquiry-addons" data-addons hidden>
                     <legend>Optional add-ons</legend>
                 </fieldset>
@@ -128,26 +133,9 @@
                 <div class="inquiry-addon-lines" data-receipt-lines></div>
                 <strong class="inquiry-review-total" data-receipt-total></strong>
                 <p class="inquiry-muted" data-receipt-due></p>
+                <p class="inquiry-muted" data-receipt-payment></p>
             </div>
             <a class="inquiry-change" data-booking-link href="bookings.php">View booking &amp; add passengers</a>
-            <section class="inquiry-payment" aria-labelledby="inquiry-payment-heading" hidden>
-                <h3 id="inquiry-payment-heading">Payment preference</h3>
-                <p class="inquiry-muted">Request payment instructions after availability is confirmed, or save your inquiry and pay later.</p>
-                <div class="inquiry-payment-actions">
-                    <button type="button" class="inquiry-primary" data-payment-choice="instructions" aria-pressed="false">Request payment instructions</button>
-                    <button type="button" class="inquiry-secondary" data-payment-choice="later" aria-pressed="false">Pay later</button>
-                </div>
-                <form class="inquiry-payment-method" hidden>
-                    <label for="inquiry-payment-method">Preferred payment method</label>
-                    <div class="inquiry-payment-actions">
-                        <select id="inquiry-payment-method" name="method" required>
-                            <option value="">Choose a method</option>
-                        </select>
-                        <button type="submit" class="inquiry-secondary">Save payment method</button>
-                    </div>
-                </form>
-                <p class="inquiry-payment-notice" role="status"></p>
-            </section>
             <details class="inquiry-review">
                 <summary>Review inquiry details</summary>
                 <dl>
@@ -177,17 +165,9 @@
     const fieldErrors = new Map();
     const encoder = new TextEncoder();
     const receipt = dialog.querySelector('[data-panel="received"]');
-    const paymentPanel = receipt.querySelector(".inquiry-payment");
-    const paymentNotice = paymentPanel.querySelector("[role=status]");
-    const paymentChoices = [...paymentPanel.querySelectorAll("[data-payment-choice]")];
-    const paymentMethodForm = paymentPanel.querySelector("form");
-    const paymentMethod = paymentMethodForm.elements.method;
-    const saveMethod = paymentMethodForm.querySelector("button");
+    const payment = form.elements.payment;
     const addonsField = form.querySelector("[data-addons]");
     const addonList = form.querySelector("[data-addon-lines]");
-    let bookingId = "";
-    let savedPaymentMethod = "";
-    let savingPayment = false;
     const review = receipt.querySelector(".inquiry-review");
     const reviewFields = Object.fromEntries(
         [...review.querySelectorAll("[data-submitted]")].map(field => [field.dataset.submitted, field])
@@ -214,7 +194,7 @@
         link.href = link.dataset.accountPage + "?next=" + encodeURIComponent(returnPage.pathname.split("/").pop() + returnPage.search);
     }
 
-    for (const field of form.querySelectorAll(".inquiry-fields :is(input, textarea)")) {
+    for (const field of form.querySelectorAll(".inquiry-fields :is(input, textarea, select)")) {
         const error = document.createElement("p");
         error.id = "inquiry-error-" + field.name;
         error.className = "inquiry-field-error";
@@ -250,6 +230,12 @@
             addonsField.append(label);
         }
         addonsField.hidden = !addonsField.querySelector("input");
+    }
+
+    // Listed methods from api/account.php, then Pay later.
+    function renderPaymentMethods() {
+        for (const [value, label] of Object.entries(account.paymentMethods || {})) payment.add(new Option(label, value));
+        payment.add(new Option("Pay later", "later"));
     }
 
     // Chosen add-ons as [label, amount]; the server checks the prices.
@@ -365,6 +351,7 @@
         }
         if (field === email) return emailError(value) || field.validationMessage;
         if (field.name === "requests" && encoder.encode(value).length > 65535) return "Shorten your special requests.";
+        if (field === payment && !value) return "Choose how you will pay.";
         return field.validationMessage;
     }
 
@@ -384,6 +371,7 @@
             // Keep the signed-out state; the sign-in panel explains what to do.
         }
         if (!addonsField.querySelector("input")) renderAddons();
+        if (payment.options.length < 2 && account.paymentMethods) renderPaymentMethods();
         showRates();
         return account.signedIn;
     }
@@ -476,78 +464,14 @@
             validateField(field);
         }
     });
-    function showPaymentNotice(message, error = false) {
-        paymentNotice.textContent = message;
-        paymentNotice.classList.toggle("is-error", error);
-    }
-
-    function updatePaymentControls() {
-        for (const choice of paymentChoices) choice.disabled = savingPayment;
-        paymentMethod.disabled = savingPayment;
-        saveMethod.disabled = savingPayment || !paymentMethod.value || paymentMethod.value === savedPaymentMethod;
-    }
-
-    function postJson(url, data, timeout) {
+    function postJson(url, data) {
         return fetch(url, {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-CSRF-Token": account.csrf || "" },
-            body: JSON.stringify(data),
-            signal: timeout ? AbortSignal.timeout(timeout) : undefined
+            body: JSON.stringify(data)
         });
     }
 
-    async function savePaymentPreference(preference, method) {
-        const order = bookingId;
-        if (!order || savingPayment) return;
-        savingPayment = true;
-        updatePaymentControls();
-        showPaymentNotice("Saving your payment preference…");
-        let focusMethod = false;
-        try {
-            const response = await postJson(paymentUrl, { order, preference, method }, 15000);
-            const result = await response.json();
-            if (order !== bookingId) return;
-            if (!response.ok || !result.success) {
-                showPaymentNotice(result.message || "We could not save your payment preference. Try again.", true);
-                return;
-            }
-            for (const choice of paymentChoices) {
-                choice.setAttribute("aria-pressed", String(choice.dataset.paymentChoice === preference));
-            }
-            if (preference === "later") {
-                paymentMethodForm.hidden = true;
-                savedPaymentMethod = "";
-                paymentMethod.value = "";
-                showPaymentNotice("Pay later selected. Keep your booking reference for follow-up.");
-            } else {
-                focusMethod = paymentMethodForm.hidden;
-                if (method) savedPaymentMethod = method;
-                paymentMethod.replaceChildren(new Option("Choose a method", ""));
-                for (const [value, label] of Object.entries(result.methods)) paymentMethod.add(new Option(label, value));
-                paymentMethod.value = savedPaymentMethod;
-                paymentMethodForm.hidden = false;
-                showPaymentNotice(savedPaymentMethod
-                    ? `${result.methods[savedPaymentMethod]} selected. Staff can send instructions after reviewing availability.`
-                    : "Request saved. Choose how you’d prefer to pay after availability is confirmed.");
-            }
-        } catch {
-            if (order === bookingId) showPaymentNotice("We could not save your payment preference. Try again.", true);
-        } finally {
-            if (order === bookingId) {
-                savingPayment = false;
-                updatePaymentControls();
-                if (focusMethod && dialog.open) paymentMethod.focus();
-            }
-        }
-    }
-    for (const button of paymentChoices) {
-        button.addEventListener("click", () => savePaymentPreference(button.dataset.paymentChoice));
-    }
-    paymentMethod.addEventListener("change", updatePaymentControls);
-    paymentMethodForm.addEventListener("submit", event => {
-        event.preventDefault();
-        savePaymentPreference("instructions", paymentMethod.value);
-    });
     form.addEventListener("submit", async event => {
         event.preventDefault();
         if (submitting || !dialog.open || dialog.dataset.view !== "form") return;
@@ -570,8 +494,10 @@
             date: date.value,
             travelers: count.valueAsNumber,
             requests: form.elements.requests.value.trim(),
-            addons: [...form.querySelectorAll('[name="addons"]:checked')].map(box => box.value)
+            addons: [...form.querySelectorAll('[name="addons"]:checked')].map(box => box.value),
+            payment: payment.value
         };
+        const paymentLabel = payment.selectedOptions[0].text;
         if (departure) formData.departure = departure.departureId;
         const pkg = packages[formData.package];
         const group = updateEstimate();
@@ -617,17 +543,6 @@
             receipt.querySelector("[data-booking-reference]").textContent = result.id ?? "Unavailable";
             receipt.querySelector("[data-invoice-number]").textContent = result.invoice_no;
             receipt.querySelector("[data-booking-link]").href = "booking.php?ref=" + encodeURIComponent(result.id);
-            bookingId = String(result.id);
-            paymentPanel.hidden = false;
-            paymentMethodForm.hidden = true;
-            paymentMethod.value = "";
-            savedPaymentMethod = "";
-            savingPayment = false;
-            updatePaymentControls();
-            showPaymentNotice("");
-            for (const choice of paymentChoices) {
-                choice.setAttribute("aria-pressed", "false");
-            }
             receipt.querySelector("[data-receipt-package]").textContent = pkg.name;
             const returnDate = result.return_date || returnEstimate;
             const returnLabel = returnDate
@@ -639,6 +554,9 @@
             receipt.querySelector("[data-receipt-total]").textContent = "Total " + price(Number(result.total));
             receipt.querySelector("[data-receipt-due]").textContent = "Payment due by " +
                 dateLabel.format(new Date(result.due_date + "T00:00:00Z")) + ". Track the balance and add passengers in My Bookings.";
+            receipt.querySelector("[data-receipt-payment]").textContent = formData.payment === "later"
+                ? "Payment: Pay later. Staff will follow up with payment options."
+                : `Payment method: ${paymentLabel}. Staff send instructions after confirming availability.`;
             Object.entries(reviewFields).forEach(([name, field]) => {
                 field.textContent = formData[name] || "Not provided";
             });

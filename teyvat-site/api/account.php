@@ -1,6 +1,7 @@
 <?php
 // Sign-in state for static pages and the booking dialog. GET only.
 require_once dirname(__DIR__) . '/includes/customer.php';
+require_once dirname(__DIR__, 2) . '/shared/payment-methods.php';
 
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
@@ -29,6 +30,7 @@ try {
         'csrf' => $_SESSION['csrf'],
         'addons' => BOOKING_ADDONS,
         'rates' => $rates,
+        'paymentMethods' => TRAVELER_PAYMENT_METHODS,
     ]);
 } catch (RuntimeException $error) {
     error_log('Traveler session: ' . $error->getMessage());

@@ -6,6 +6,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
 }
 
 require_once __DIR__ . '/departures.php';
+require_once __DIR__ . '/nationalities.php';
 
 const PASSENGER_GENDERS = ['Female', 'Male', 'Other', 'Prefer not to say'];
 
@@ -17,7 +18,7 @@ function passengerInput(array $input): array
         'full_name' => $text('full_name'),
         'birth_date' => $text('birth_date'),
         'gender' => $text('gender'),
-        'nationality' => $text('nationality'),
+        'nationality' => nationalityName($text('nationality')),
         'document_no' => strtoupper($text('document_no')),
         'special_needs' => $text('special_needs'),
     ];

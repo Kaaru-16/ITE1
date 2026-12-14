@@ -86,11 +86,12 @@ function signUpEmailError(string $email): ?string
 }
 
 const EMAIL_CODE_MINUTES = 10;
+const EMAIL_CODE_TRIES = 5; // wrong codes allowed before a new one is needed
 
 // Email codes are kept (hashed) in the session, not in a table.
 // shortcut: the resend wait is per session.
-// Emails a 6-digit code; returns 'sent' or 'logged'.
-function sendEmailCode(string $email): string
+// Emails a 6-digit code for sign-up, or ($forPhone) to confirm a mobile number change; returns 'sent' or 'logged'.
+function sendEmailCode(string $email, bool $forPhone = false): string
 {
     $previous = $_SESSION['email_code'] ?? null;
     if ($previous && $previous['email'] === $email && time() - $previous['sent'] < 60) {
@@ -98,8 +99,18 @@ function sendEmailCode(string $email): string
     }
     $code = (string) random_int(100000, 999999);
     $minutes = EMAIL_CODE_MINUTES;
+    [$heading, $use, $where] = $forPhone
+        ? ['Confirm your new mobile number', 'Use this code to confirm the mobile number change on your traveler account.', 'Account Settings']
+        : ['Verify your email', 'Use this code to finish creating your traveler account.', 'the sign-up page'];
     $result = sendMail($email, 'Your Teyvat Travel verification code', "Your verification code is $code.\n\n"
-        . "Enter it on the sign-up page within $minutes minutes. If you did not ask for it, you can ignore this email.\n\nTeyvat Travel Services");
+        . "Enter it in $where within $minutes minutes. If you did not ask for it, you can ignore this email.\n\nTeyvat Travel Services",
+        mailLayout($heading, <<<HTML
+            <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">$use</p>
+            <div style="margin:0 0 20px;padding:18px;border:1px solid #e6c873;border-radius:12px;background:#fbf5e3;text-align:center;
+                font:700 34px/1 'Courier New',Courier,monospace;letter-spacing:10px;color:#16233a;">$code</div>
+            <p style="margin:0 0 10px;font-size:14px;line-height:1.6;">Enter it in $where within <strong>$minutes minutes</strong>.</p>
+            <p style="margin:0;font-size:13px;line-height:1.6;color:#7a8594;">If you did not ask for this code, you can ignore this email.</p>
+            HTML));
     $_SESSION['email_code'] = ['email' => $email, 'hash' => hash('sha256', $code), 'sent' => time(), 'tries' => 0];
     unset($_SESSION['verified_email']);
     return $result;
@@ -110,13 +121,15 @@ function confirmEmailCode(string $email, string $code): ?string
 {
     $pending = $_SESSION['email_code'] ?? null;
     if (!$pending || $pending['email'] !== $email) return 'Send a code to this email first.';
-    if (time() - $pending['sent'] > EMAIL_CODE_MINUTES * 60 || $pending['tries'] >= 5) {
+    if (time() - $pending['sent'] > EMAIL_CODE_MINUTES * 60) {
         unset($_SESSION['email_code']);
         return 'This code has expired. Send a new one.';
     }
     if (!hash_equals($pending['hash'], hash('sha256', $code))) {
-        $_SESSION['email_code']['tries']++;
-        return 'That code is not correct. Check the email and try again.';
+        $left = EMAIL_CODE_TRIES - ++$_SESSION['email_code']['tries'];
+        if ($left > 0) return "That code is not correct. $left " . ($left === 1 ? 'attempt' : 'attempts') . ' left.';
+        unset($_SESSION['email_code']);
+        return 'That code is not correct and you have no attempts left. Send a new code.';
     }
     unset($_SESSION['email_code']);
     $_SESSION['verified_email'] = $email;
@@ -133,15 +146,72 @@ function validCsrf(mixed $token): bool
     return is_string($token) && isset($_SESSION['csrf']) && hash_equals($_SESSION['csrf'], $token);
 }
 
+const ACCOUNT_DELETION_DAYS = 3;
+
+// Removes accounts whose deletion date has passed; the database also deletes their bookings and payments.
+// shortcut: runs on traveler requests instead of a scheduled job.
+function purgeDueAccounts(PDO $db): void
+{
+    $db->exec("DELETE FROM customer_data WHERE delete_after <= NOW() AND NOT EXISTS
+        (SELECT 1 FROM order_details o WHERE o.customer_id = customer_data.customer_id AND o.order_status <> 'Confirmed')");
+}
+
+// Why the account cannot be deleted yet: a booking still under review, or a trip that has not ended.
+function accountDeletionBlocker(array $bookings): ?string
+{
+    $today = bookingToday()->format('Y-m-d');
+    foreach ($bookings as $booking) {
+        if ($booking['order_status'] !== 'Confirmed') {
+            return "Booking {$booking['order_id']} is still {$booking['order_status']}. You can delete your account once it is confirmed and the trip has ended.";
+        }
+        $end = $booking['end_date'] ?? bookingReturnDate($booking['travel_date'], $booking['nation_name']) ?? $booking['travel_date'];
+        if ($end >= $today) {
+            return "Your trip for booking {$booking['order_id']} ends on " . (new DateTimeImmutable($end))->format('F j, Y') . '. You can delete your account after it ends.';
+        }
+    }
+    return null;
+}
+
+// "December 17, 2026, 5:38 PM" for a scheduled deletion (Philippine time, like NOW() on the connection).
+function deletionDateLabel(string $dateTime): string
+{
+    return (new DateTimeImmutable($dateTime))->format('F j, Y, g:i A');
+}
+
+// Tells the traveler when the account goes; a mail failure does not stop the request.
+function sendDeletionNotice(array $customer, string $when): void
+{
+    $days = ACCOUNT_DELETION_DAYS;
+    $name = e($customer['full_name']);
+    try {
+        sendMail($customer['email'], 'Your Teyvat Travel account will be deleted', "Hello {$customer['full_name']},\n\n"
+            . "Your account, bookings and payment records will be deleted on $when.\n\n"
+            . "Changed your mind? Sign in and choose Keep my account in Account Settings before then.\n\nTeyvat Travel Services",
+            mailLayout('Account deletion scheduled', <<<HTML
+                <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">Hello $name,</p>
+                <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">You asked us to delete your traveler account. Your account,
+                    bookings and payment records will be deleted in $days days, on:</p>
+                <div style="margin:0 0 20px;padding:16px;border:1px solid #e6c873;border-radius:12px;background:#fbf5e3;text-align:center;
+                    font:700 18px/1.4 Arial,Helvetica,sans-serif;color:#16233a;">$when</div>
+                <p style="margin:0;font-size:14px;line-height:1.6;">Changed your mind? Sign in and choose <strong>Keep my account</strong>
+                    in Account Settings before then.</p>
+                HTML));
+    } catch (RuntimeException $error) {
+        error_log('Deletion notice: ' . $error->getMessage());
+    }
+}
+
 // The signed-in traveler, checked against the database each request.
 function currentCustomer(): ?array
 {
     static $customer = false;
     if ($customer !== false) return $customer;
     $customer = null;
+    purgeDueAccounts(db());
     if (isset($_SESSION['customer_id'], $_SESSION['customer_credential'])) {
         $row = departureQuery(db(), 'SELECT customer_id, customer_name AS full_name, customer_email AS email, customer_cell AS phone,
-                profile_photo, password_hash FROM customer_data WHERE customer_id = ? AND password_hash IS NOT NULL', [$_SESSION['customer_id']])->fetch();
+                profile_photo, delete_after, password_hash FROM customer_data WHERE customer_id = ? AND password_hash IS NOT NULL',
+                [$_SESSION['customer_id']])->fetch();
         if ($row && hash_equals($_SESSION['customer_credential'], hash('sha256', $row['password_hash']))) {
             unset($row['password_hash']);
             $customer = $row;

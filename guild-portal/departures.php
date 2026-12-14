@@ -71,7 +71,12 @@ try {
         $handlers = $pdo->query("SELECT user_id, display_name FROM users WHERE access_status = 'approved'
             AND role IN ('admin','director','staff') ORDER BY display_name")->fetchAll(PDO::FETCH_KEY_PAIR);
         if ($edit === null && isset($_GET['new'])) {
-            $edit = [];
+            // A booking's "Add a departure" link prefills its package, date and per-traveler rate.
+            $edit = array_intersect_key(array_filter($_GET, 'is_string'), array_flip(['package_id', 'start_date', 'price']));
+            $days = $packageDays[$edit['package_id'] ?? ''] ?? null;
+            if ($days && departureDate($edit['start_date'] ?? '')) {
+                $edit['end_date'] = (new DateTimeImmutable($edit['start_date']))->modify('+' . ($days - 1) . ' days')->format('Y-m-d');
+            }
         }
         if ($edit === null && ($id = departureId($_GET['edit'] ?? null)) !== null) {
             $edit = departureRows($pdo, ['id' => $id], true)[0] ?? null;

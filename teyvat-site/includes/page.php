@@ -145,6 +145,17 @@ function passwordInput(string $label, string $name, array $errors, string $attrs
         . passwordVisibilityButton($name) . '</span>' . fieldError($errors, $name) . '</div>';
 }
 
+// The 6 code boxes; js/account.js checks the code as soon as all digits are in.
+function codeBoxes(string $label): string
+{
+    $html = '<div class="inquiry-field wide" data-code-field hidden><label for="email_code">' . e($label) . '</label><span class="account-code">';
+    for ($digit = 1; $digit <= 6; $digit++) {
+        $html .= '<input' . ($digit === 1 ? ' id="email_code" autocomplete="one-time-code" aria-describedby="email_code-error"' : ' autocomplete="off"')
+            . ' inputmode="numeric" pattern="[0-9]" aria-label="Digit ' . $digit . ' of 6">';
+    }
+    return $html . '</span><span class="inquiry-field-error" id="email_code-error"></span></div>';
+}
+
 function select(string $label, string $name, array $options, string $selected, array $errors = []): string
 {
     $html = '<label>' . e($label) . '<select name="' . e($name) . '"' . invalid($errors, $name) . '>';
@@ -152,6 +163,33 @@ function select(string $label, string $name, array $options, string $selected, a
         $html .= '<option value="' . e($value) . '"' . ((string) $value === $selected ? ' selected' : '') . '>' . e($text) . '</option>';
     }
     return $html . '</select>' . fieldError($errors, $name) . '</label>';
+}
+
+// Coloured pill (css/account.css) for a booking status (Pending, In review, Confirmed) or a payment status (Unpaid, Partially paid, Paid, Overdue).
+function statusPill(string $status): string
+{
+    return '<span class="account-pill" data-status="' . e(strtolower(str_replace(' ', '-', $status))) . '">' . e($status) . '</span>';
+}
+
+// Payment pill: Overdue once the due date has passed with a balance left.
+function paymentPill(array $payment): string
+{
+    return statusPill($payment['overdue'] ? 'Overdue' : $payment['status']);
+}
+
+// Key figure tile: small label, large value. $value is HTML (e() text, departureMoney(), displayDate()); $tone 'gold' or 'green'.
+function factTile(string $label, string $value, string $tone = '', string $note = ''): string
+{
+    return '<div class="account-fact"' . ($tone ? ' data-tone="' . $tone . '"' : '') . '><span>' . e($label) . '</span><strong>' . $value . '</strong>'
+        . ($note ? '<small>' . e($note) . '</small>' : '') . '</div>';
+}
+
+// Passengers recorded of travelers booked: gold until all are in, then green.
+function passengerTile(array $booking): string
+{
+    $count = count(orderPassengers($booking['passengers']));
+    $missing = $count < (int) $booking['pax_number'];
+    return factTile('Passengers', "$count of " . (int) $booking['pax_number'], $missing ? 'gold' : 'green', $missing ? 'Details still needed' : 'All recorded');
 }
 
 // Live countdown (js/account.js). Payment deadlines end at 23:59 Philippine time.
@@ -165,8 +203,14 @@ function countdown(string $date, bool $endOfDay): string
 }
 
 // Page top: logo, account icon and heading, like the Guild Portal. Sign-in pages pass $chrome = false (logo and card only).
-// $subtitle: line under the heading, $styles: extra CSS files, $scripts: extra js/ files.
-function pageStart(string $title, string $subtitle = '', bool $chrome = true, array $styles = [], array $scripts = []): void
+// A site file URL stamped with its change time, so browsers load an edited file instead of an old cached copy.
+function assetUrl(string $path): string
+{
+    return e($path . '?v=' . filemtime(dirname(__DIR__) . '/' . $path));
+}
+
+// $subtitle: line under the heading, $styles: extra CSS files, $scripts: extra js/ files, $back: [href, label] link beside the heading.
+function pageStart(string $title, string $subtitle = '', bool $chrome = true, array $styles = [], array $scripts = [], array $back = []): void
 {
     $customer = currentCustomer();
     // js/account.js turns this into the profile menu.
@@ -175,7 +219,6 @@ function pageStart(string $title, string $subtitle = '', bool $chrome = true, ar
             . e($_SESSION['csrf']) . '">My Bookings' : '>Sign in') . '</a>';
     $flash = $_SESSION['flash'] ?? '';
     unset($_SESSION['flash']);
-    $version = static fn(string $file): int => filemtime(dirname(__DIR__) . "/$file");
     ?>
 <!doctype html>
 <html lang="en">
@@ -184,21 +227,15 @@ function pageStart(string $title, string $subtitle = '', bool $chrome = true, ar
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title) ?> | Teyvat Travel Services</title>
     <link rel="icon" href="image/site-icon.png" type="image/png">
-    <link rel="stylesheet" href="css/company.css?v=<?= $version('css/company.css') ?>">
-    <link rel="stylesheet" href="css/company-media.css?v=<?= $version('css/company-media.css') ?>">
-    <link rel="stylesheet" href="css/inquiry.css?v=14">
-<?php foreach ($styles as $style): ?>
-    <link rel="stylesheet" href="<?= e($style) ?>?v=<?= $version($style) ?>">
+<?php foreach (['css/company.css', 'css/company-media.css', 'css/inquiry.css', ...$styles, '../shared/css/motion.css',
+                'css/account.css', '../shared/css/profile.css', '../shared/css/card.css'] as $style): ?>
+    <link rel="stylesheet" href="<?= assetUrl($style) ?>">
 <?php endforeach; ?>
-    <link rel="stylesheet" href="../shared/css/motion.css?v=<?= $version('../shared/css/motion.css') ?>">
-    <link rel="stylesheet" href="css/account.css?v=<?= $version('css/account.css') ?>">
-    <link rel="stylesheet" href="../shared/css/profile.css?v=<?= $version('../shared/css/profile.css') ?>">
-    <link rel="stylesheet" href="../shared/css/card.css?v=<?= $version('../shared/css/card.css') ?>">
 <?php if ($chrome): ?>
-    <script src="js/theme.js?v=<?= $version('js/theme.js') ?>"></script>
+    <script src="js/theme.js"></script>
 <?php endif; ?>
-<?php foreach (['email-field', 'phone-field', ...$scripts, 'account'] as $script): ?>
-    <script src="js/<?= $script ?>.js?v=<?= $version("js/$script.js") ?>" defer></script>
+<?php foreach (['email-field', 'phone-field', ...$scripts, 'account'] as $script): // a name in js/, or a path ending in .js ?>
+    <script src="<?= assetUrl(str_ends_with($script, '.js') ? $script : "js/$script.js") ?>" defer></script>
 <?php endforeach; ?>
 </head>
 <body class="landing-page account-page<?= $chrome ? ' traveler-page' : '' ?>">
@@ -206,11 +243,13 @@ function pageStart(string $title, string $subtitle = '', bool $chrome = true, ar
 <?php if ($chrome): ?><header class="account-bar"><?= $accountLink ?></header><?php endif; ?>
 <main id="main" class="account-world<?= $chrome ? '' : ' account-auth' ?>">
     <?php if (is_string($flash) && $flash !== ''): ?><p class="inquiry-status account-flash" role="status"><?= e($flash) ?></p><?php endif; ?>
+    <?php if ($chrome && ($customer['delete_after'] ?? null)): ?><p class="inquiry-status account-flash" role="status">Your account will be deleted on
+        <?= e(deletionDateLabel($customer['delete_after'])) ?>. <a href="settings.php#delete-heading">Keep my account</a></p><?php endif; ?>
     <?php if ($chrome): ?>
     <header class="section-header"><div>
         <h1 class="page-title"><?= e($title) ?></h1>
         <?php if ($subtitle !== ''): ?><p class="page-subtitle"><?= e($subtitle) ?></p><?php endif; ?>
-    </div></header>
+    </div><?php if ($back): ?><a class="inquiry-status" href="<?= e($back[0]) ?>">&larr; <?= e($back[1]) ?></a><?php endif; ?></header>
     <?php endif;
 }
 

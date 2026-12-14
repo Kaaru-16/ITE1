@@ -298,8 +298,8 @@ html:has(body.workspace-mode) { scroll-padding-top: 96px; }
 #staffQueueView col:nth-child(3) { width: 14.05%; }
 #staffQueueView col:nth-child(4) { width: 12.57%; }
 #staffQueueView col:nth-child(5) { width: 6.95%; }
-#staffQueueView col:nth-child(6) { width: 11.83%; }
-#staffQueueView col:nth-child(7) { width: 15.53%; }
+#staffQueueView col:nth-child(6) { width: 14.86%; }
+#staffQueueView col:nth-child(7) { width: 12.5%; }
 #staffQueueView col:nth-child(8) { width: 9.63%; }
 #staffQueueView .data-table th { height: 40px; font-size: 14px; white-space: nowrap; }
 :is(#staffQueueView, #paymentFollowUps) .data-table thead th, #packageInventoryView thead th {
@@ -313,6 +313,12 @@ html:has(body.workspace-mode) { scroll-padding-top: 96px; }
 #staffQueueView .data-table :is(td, th) { padding: 6px 10px 6px 0; border-color: var(--workspace-divider); overflow-wrap: anywhere; }
 #staffQueueView .data-table :is(td, th):first-child { padding-left: 24px; }
 #staffQueueView .table-footer { min-height: 44px; margin: 0; padding: 12px 24px; font-size: 14px; }
+/* Queue: a quieter second line under the main value; gold when the trip is within a week and not confirmed. Pills sit side by side, wrapping when narrow. */
+#staffQueueView .cell-note { display: block; overflow: hidden; margin-top: 2px; color: var(--text-secondary); font-size: 13px; font-weight: 400; line-height: 1.35; white-space: nowrap; text-overflow: ellipsis; }
+#staffQueueView .due-soon .cell-note { color: var(--gold); font-weight: 600; }
+[data-theme="light"] #staffQueueView .due-soon .cell-note { color: #78470b; }
+#staffQueueView .pill-stack { display: flex; flex-wrap: wrap; gap: 4px; }
+#staffQueueView .pill-stack .status-badge { padding-inline: 8px; font-size: 14px; }
 
 .figma-workspace .status-badge, .figma-workspace .assignee-pill {
     padding: 3px 10px;
@@ -325,15 +331,17 @@ html:has(body.workspace-mode) { scroll-padding-top: 96px; }
     --detail-unit: clamp(1px, 0.069444444vw, 1.5px);
     --detail-label: #c8d3e0;
     --detail-value: #f3f6fa;
-    --detail-price: #c5ddf9;
     --detail-control-border: #535657;
+    --detail-total: var(--gold);
+    --detail-tile: rgb(255 255 255 / 0.05);
 }
 
 [data-theme="light"] .figma-workspace:has(#bookingDetailView:not(.hidden)) {
     --detail-label: #33485e;
     --detail-value: #172638;
-    --detail-price: #234e79;
     --detail-control-border: #a1afc0;
+    --detail-total: #78470b;
+    --detail-tile: #eef3f9;
 }
 
 @media (min-width: 1441px) {
@@ -345,7 +353,7 @@ html:has(body.workspace-mode) { scroll-padding-top: 96px; }
     }
 
     .figma-workspace .app-workspace:has(#bookingDetailView:not(.hidden)) {
-        padding-top: calc(116 * var(--detail-unit) - 82px);
+        padding-top: calc(76 * var(--detail-unit) - 82px); /* title close under the top bar, so the page fits a 1080px screen */
         padding-bottom: clamp(12px, calc(100svh - 730 * var(--detail-unit)), calc(34 * var(--detail-unit)));
     }
 }
@@ -363,15 +371,22 @@ html:has(body.workspace-mode) { scroll-padding-top: 96px; }
 #bookingDetailView .panel-card {
     display: grid;
     align-content: start;
-    gap: calc(15 * var(--detail-unit));
+    gap: calc(13 * var(--detail-unit));
     padding: calc(20 * var(--detail-unit));
     border-radius: calc(20 * var(--detail-unit));
     box-shadow: 0 4px 12px #0a111d33;
 }
-#bookingDetailView .detail-left .panel-card + .panel-card { margin-top: 0; }
 #bookingDetailView :is(#detailDeparture, #detailReturnDate)[hidden] { display: none; }
+/* Tour code and down payment join the price row's grid. */
+#bookingDetailView #detailDeparture:not([hidden]) { display: contents; }
+#bookingDetailView .detail-requests { grid-column: span 2; }
+#bookingDetailView #detailDeparture:not([hidden]) ~ .detail-requests { grid-column: 1 / -1; }
+#bookingDetailView .review-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: calc(16 * var(--detail-unit)); }
+#bookingDetailView .review-fields > .form-group { flex: 1 1 12rem; min-width: 0; }
+#bookingDetailView .review-fields > #reviewDepartureField { flex-grow: 2; }
+#bookingDetailView .review-fields > .btn-gold-full { flex: 0 0 auto; width: auto; padding-inline: 22px; }
 #bookingPayments :is([data-payment-content], form) { display: grid; gap: 14px; }
-#bookingPayments [hidden], #bookingPayments [data-payment-message]:empty { display: none; }
+#bookingPayments [hidden], #bookingPayments :is([data-payment-message], [data-payment-due]):empty { display: none; }
 #bookingPayments [data-payment-history] { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
 #bookingPayments [data-payment-history]:empty { display: none; }
 #bookingPayments [data-payment-history] li { border-top: 1px solid var(--workspace-divider); padding-top: 8px; }
@@ -386,6 +401,9 @@ html:has(body.workspace-mode) { scroll-padding-top: 96px; }
     align-items: end;
     gap: 12px;
 }
+/* Amount: typed only, no up/down arrows. */
+#bookingPayments input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+#bookingPayments input[type="number"]::-webkit-inner-spin-button, #bookingPayments input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
 #bookingPayments [data-payment-due-form]:not([hidden]) {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
@@ -445,7 +463,16 @@ html:has(body.workspace-mode) { scroll-padding-top: 96px; }
 #bookingDetailView .form-control option { color: var(--text-primary); }
 #bookingDetailView .btn-gold-full { min-height: 42px; padding: 0 12px; margin: 0; font-size: 14px; font-weight: 700; }
 #bookingDetailView button:disabled { opacity: 0.55; cursor: default; }
-#bookingDetailView :is(#detailRate, #detailTotal) { color: var(--detail-price); font-weight: 600; }
+/* Key facts sit in tiles with larger values; totals in gold, money received in green. */
+#bookingDetailView .detail-highlights > div { padding: calc(9 * var(--detail-unit)) calc(14 * var(--detail-unit)); border: 1px solid var(--workspace-divider); border-radius: calc(14 * var(--detail-unit)); background: var(--detail-tile); }
+#bookingDetailView .detail-highlights .field-value { font-size: calc(20 * var(--detail-unit)); line-height: calc(26 * var(--detail-unit)); font-weight: 600; }
+#bookingDetailView :is(#detailTotal, [data-payment-balance]) { color: var(--detail-total); }
+#bookingDetailView [data-payment-paid] { color: var(--green-accent); }
+#bookingDetailView .detail-subheading { margin: 0; color: var(--detail-label); font: 600 calc(13 * var(--detail-unit))/calc(16 * var(--detail-unit)) var(--booking-font); letter-spacing: 0.08em; text-transform: uppercase; }
+#bookingDetailView #reviewCapacity:not(:empty) { margin: 0; padding: calc(9 * var(--detail-unit)) calc(12 * var(--detail-unit)); border-left: 3px solid var(--detail-total); border-radius: 8px; background: var(--detail-tile); }
+#bookingPayments .payment-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; }
+#bookingPayments .payment-status > * { margin: 0; }
+#bookingPayments .payment-status .status-badge { padding: calc(4 * var(--detail-unit)) calc(12 * var(--detail-unit)); font-size: calc(14 * var(--detail-unit)); line-height: calc(18 * var(--detail-unit)); font-weight: 600; }
 
 @media (max-width: 960px) {
     #staffQueueView .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -474,6 +501,8 @@ html:has(body.workspace-mode) { scroll-padding-top: 96px; }
     #bookingDetailView .panel-card { padding: 18px; }
     #bookingDetailView .info-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #bookingDetailView .info-grid-3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr)); }
+    #bookingDetailView .detail-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #bookingDetailView .detail-highlights > :last-child { grid-column: 1 / -1; }
     #bookingDetailView .page-title { font-size: 30px; line-height: 1.2; }
 }
 
@@ -485,11 +514,6 @@ html:has(body.workspace-mode) { scroll-padding-top: 96px; }
 /* The workspace menu stays at the top right and fills the window height when open; its look is in shared/css/profile.css. */
 .workspace-sidebar { position: fixed; z-index: 12; inset: 12px 12px auto auto; }
 .workspace-sidebar.expanded { bottom: 12px; overflow: auto; }
-
-#profileView {
-    max-width: 78rem;
-    margin-inline: auto;
-}
 
 .profile-grid {
     display: grid;

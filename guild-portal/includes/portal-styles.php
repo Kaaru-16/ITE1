@@ -1,6 +1,5 @@
-<?php $portalCss = dirname(__DIR__) . '/css/'; ?>
-<link rel="stylesheet" href="css/portal.css?v=<?= filemtime($portalCss . 'portal.css') ?>">
-<link rel="stylesheet" href="css/portal-layout.css?v=<?= filemtime($portalCss . 'portal-layout.css') ?>">
-<link rel="stylesheet" href="../shared/css/profile.css?v=<?= filemtime(dirname(__DIR__, 2) . '/shared/css/profile.css') ?>">
-<link rel="stylesheet" href="../shared/css/card.css?v=<?= filemtime(dirname(__DIR__, 2) . '/shared/css/card.css') ?>">
-<link rel="stylesheet" href="../shared/css/motion.css?v=<?= filemtime(dirname(__DIR__, 2) . '/shared/css/motion.css') ?>">
+<?php // Portal stylesheets, stamped with their change time so browsers load edited files instead of old cached copies.
+foreach (['css/portal.css', 'css/portal-layout.css', '../shared/css/profile.css', '../shared/css/card.css', '../shared/css/motion.css',
+          '../shared/css/departures.css', 'css/departures.css'] as $style): ?>
+    <link rel="stylesheet" href="<?= $style ?>?v=<?= filemtime(dirname(__DIR__) . "/$style") ?>">
+<?php endforeach; ?>

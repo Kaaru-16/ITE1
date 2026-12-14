@@ -83,7 +83,7 @@ $posted = $noticeIsError && ($_POST['action'] ?? '') === 'update' ? array_filter
                         <label>Gender
                             <select name="gender"><option value="">Not specified</option><?php departureOptions(array_combine(PASSENGER_GENDERS, PASSENGER_GENDERS), (string) ($values['gender'] ?? '')); ?></select>
                         </label>
-                        <label>Nationality <input name="nationality" maxlength="80" value="<?= departureEsc($values['nationality']) ?>"></label>
+                        <label>Nationality <input name="nationality" maxlength="80" list="nationalities" autocomplete="off" value="<?= departureEsc($values['nationality']) ?>"></label>
                         <label>Passport / ID no. <input name="document_no" maxlength="40" value="<?= departureEsc($values['document_no']) ?>"></label>
                         <label class="departure-search">Special needs <input name="special_needs" maxlength="240" value="<?= departureEsc($values['special_needs']) ?>"></label>
                         <div class="departure-form-actions">
@@ -99,3 +99,4 @@ $posted = $noticeIsError && ($_POST['action'] ?? '') === 'update' ? array_filter
     </div>
     <?php endif; ?>
 </section>
+<?= nationalityList('nationalities') ?>

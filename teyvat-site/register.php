@@ -5,9 +5,7 @@ require __DIR__ . '/includes/page.php';
 rememberNext();
 if (currentCustomer()) redirect(takeNext());
 $errors = [];
-$values = ['full_name' => capitalizeWords(postText('full_name')), 'email' => strtolower(postText('email')),
-    'phone_code' => postText('phoneCode') ?: '+63', 'phone' => postText('phone')];
-$phone = postedPhone(); // "+639171234567"
+$values = ['full_name' => capitalizeWords(postText('full_name')), 'email' => strtolower(postText('email'))];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requirePost();
     if ($nameError = fullNameError($values['full_name'])) $errors['full_name'] = $nameError;
@@ -16,7 +14,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!emailVerified($values['email'])) {
         $errors['email'] = 'Verify this email: send a code, then enter it below.';
     }
-    if ($phoneError = mobileNumberError($phone)) $errors['phone'] = $phoneError;
     $errors += newPasswordErrors();
     if (!$errors) {
         $hash = hashPassword(postPassword('password'));
@@ -27,8 +24,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $taken = departureQuery($db, 'SELECT 1 FROM customer_data WHERE customer_email = ? AND password_hash IS NOT NULL FOR UPDATE',
                 [$values['email']])->fetchColumn();
             if (!$taken) {
-                departureQuery($db, 'INSERT INTO customer_data (customer_name, customer_email, customer_cell, password_hash) VALUES (?, ?, ?, ?)',
-                    [$values['full_name'], $values['email'], $phone ?: null, $hash]);
+                departureQuery($db, 'INSERT INTO customer_data (customer_name, customer_email, password_hash) VALUES (?, ?, ?)',
+                    [$values['full_name'], $values['email'], $hash]);
                 $account = ['customer_id' => $db->lastInsertId(), 'password_hash' => $hash];
             }
             $db->commit();
@@ -46,11 +43,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     http_response_code(422);
 }
 
+// After a refresh, the email verified in this session comes back (js/account.js restores the other fields).
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') $values['email'] = $_SESSION['verified_email'] ?? '';
 $verified = $values['email'] !== '' && emailVerified($values['email']);
 pageStart('Create account', chrome: false);
 ?>
 <section class="inquiry-dialog account-card account-narrow" aria-labelledby="form-heading">
-    <form class="inquiry-panel" method="post" action="register.php" novalidate>
+    <form class="inquiry-panel" method="post" action="register.php" novalidate data-draft>
         <header class="inquiry-header"><h1 id="form-heading">Your traveler account</h1><p>Bookings, invoices and passenger records stay linked to this account.</p></header>
         <?= csrfField() ?>
         <div class="inquiry-fields">
@@ -65,16 +64,7 @@ pageStart('Create account', chrome: false);
                 <span class="inquiry-hint" role="status" data-email-status><?= $verified ? 'Email verified.' : 'We will email you a 6-digit code to confirm this address.' ?></span>
                 <span class="inquiry-field-error" id="email-error"><?= e($errors['email'] ?? '') ?></span>
             </div>
-            <div class="inquiry-field wide" data-code-field hidden>
-                <label for="email_code">Verification code</label>
-                <span class="account-inline">
-                    <input id="email_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" aria-describedby="email_code-error">
-                    <button class="inquiry-secondary" type="button" data-confirm-code>Confirm</button>
-                </span>
-                <span class="inquiry-field-error" id="email_code-error"></span>
-            </div>
-            <div class="inquiry-field wide" data-phone-field data-label="Mobile number (optional)" data-code="<?= e($values['phone_code']) ?>"
-                data-number="<?= e($values['phone']) ?>" data-error="<?= e($errors['phone'] ?? '') ?>"></div>
+            <?= codeBoxes('Verification code') ?>
             <?= passwordInput('Password', 'password', $errors, 'autocomplete="new-password" maxlength="72" required') ?>
             <?= passwordInput('Confirm password', 'confirm_password', $errors, 'autocomplete="new-password" maxlength="72" required') ?>
         </div>

@@ -4,13 +4,15 @@
     <p class="field-value" data-payment-message role="status"></p>
     <button type="button" class="btn-ghost-sm" data-payment-retry hidden>Retry loading payments</button>
     <div data-payment-content hidden>
-        <div class="info-grid-3">
+        <div class="info-grid-3 detail-highlights">
             <div><span class="field-label">Booking total</span><p class="field-value" data-payment-total></p></div>
             <div><span class="field-label">Amount received</span><p class="field-value" data-payment-paid></p></div>
             <div><span class="field-label">Outstanding balance</span><p class="field-value" data-payment-balance></p></div>
         </div>
-        <p class="field-value" data-payment-status></p>
-        <p class="field-label" data-payment-preference hidden></p>
+        <p class="payment-status">
+            <span data-payment-status></span><span class="field-value" data-payment-due></span>
+            <span class="field-label" data-payment-preference hidden></span>
+        </p>
         <form data-payment-due-form hidden>
             <div class="form-group">
                 <label for="paymentDueDate">Balance due date</label>

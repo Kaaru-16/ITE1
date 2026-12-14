@@ -1,5 +1,5 @@
 <?php
-// Account Settings: profile, photo and password.
+// Account Settings: profile, photo, password and account deletion.
 require __DIR__ . '/includes/page.php';
 require_once dirname(__DIR__) . '/shared/profile-photo.php';
 
@@ -8,6 +8,7 @@ $id = (string) $customer['customer_id'];
 $errors = [];
 [$code, $number] = phoneParts($customer['phone']);
 $values = ['full_name' => $customer['full_name'], 'phone_code' => $code, 'phone' => $number];
+$deleteBlocker = $customer['delete_after'] ? null : accountDeletionBlocker(customerBookings(db(), $id));
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     requirePost();
@@ -16,6 +17,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $phone = postedPhone();
         if ($nameError = fullNameError($values['full_name'])) $errors['full_name'] = $nameError;
         if ($phoneError = mobileNumberError($phone)) $errors['phone'] = $phoneError;
+        // A new mobile number (or removing it) needs the code emailed to this account (js/account.js, api/verify-email.php).
+        $phoneChanged = preg_replace('/\D/', '', $phone) !== preg_replace('/\D/', '', (string) $customer['phone']);
+        if ($phoneChanged && !$phoneError && !emailVerified($customer['email'])) {
+            $errors['phone'] = 'Confirm the new number with the code we email you.';
+        }
         // '' keeps the photo, 'remove' deletes it, anything else is a new cropped photo (js/profile-photo.js).
         $photo = postText('profile_photo');
         $newPhoto = $photo === 'remove' ? null : cleanProfilePhoto($photo);
@@ -24,7 +30,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $photoSql = $photo === '' ? '' : ', profile_photo = ?';
             departureQuery(db(), "UPDATE customer_data SET customer_name = ?, customer_cell = ?$photoSql WHERE customer_id = ?",
                 [$values['full_name'], $phone ?: null, ...($photo === '' ? [] : [$newPhoto]), $id]);
+            unset($_SESSION['verified_email']); // the next change needs a new code
             redirect('settings.php', 'Profile saved.');
+        }
+    } elseif (postText('action') === 'keep_account') {
+        departureQuery(db(), 'UPDATE customer_data SET delete_after = NULL WHERE customer_id = ?', [$id]);
+        redirect('settings.php', 'Account deletion cancelled. Your account stays open.');
+    } elseif (postText('action') === 'delete_account') {
+        $hash = departureQuery(db(), 'SELECT password_hash FROM customer_data WHERE customer_id = ?', [$id])->fetchColumn() ?: null;
+        if (!checkPassword(postPassword('delete_password'), $hash)) $errors['delete_password'] = 'That is not your current password.';
+        elseif ($deleteBlocker) $errors['delete_password'] = $deleteBlocker;
+        if (!$errors) {
+            departureQuery(db(), 'UPDATE customer_data SET delete_after = NOW() + INTERVAL ' . ACCOUNT_DELETION_DAYS . ' DAY WHERE customer_id = ?', [$id]);
+            $when = deletionDateLabel(departureQuery(db(), 'SELECT delete_after FROM customer_data WHERE customer_id = ?', [$id])->fetchColumn());
+            sendDeletionNotice($customer, $when);
+            redirect('settings.php', 'Account deletion scheduled. We emailed you the date.');
         }
     } else {
         $oldHash = departureQuery(db(), 'SELECT password_hash FROM customer_data WHERE customer_id = ?', [$id])->fetchColumn() ?: null;
@@ -83,6 +103,18 @@ pageStart('Account Settings', 'Your profile, contact details and password.', scr
                 </div>
                 <div class="inquiry-field wide" data-phone-field data-label="Mobile number (optional)" data-code="<?= e($values['phone_code']) ?>"
                     data-number="<?= e($values['phone']) ?>" data-error="<?= e($errors['phone'] ?? '') ?>"></div>
+                <?php // Shown once the number is changed: the code goes to the account's email. ?>
+                <div class="inquiry-field wide" data-email-verify data-verify-phone data-current-phone="<?= e(preg_replace('/\D/', '', (string) $customer['phone'])) ?>" data-verified="<?= emailVerified($customer['email']) ? e($customer['email']) : '' ?>"
+                    data-verified-text="Change confirmed. Save profile to keep the new number." hidden>
+                    <label for="phone-confirm">Confirm the change</label>
+                    <span class="account-inline">
+                        <input type="email" id="phone-confirm" value="<?= e($customer['email']) ?>" readonly>
+                        <button class="inquiry-secondary" type="button" data-send-code>Send code</button>
+                    </span>
+                    <span class="inquiry-hint" role="status" data-email-status>We will email a 6-digit code to confirm the new mobile number.</span>
+                    <span class="inquiry-field-error" id="phone-confirm-error"></span>
+                </div>
+                <?= codeBoxes('Verification code') ?>
             </div>
             <div class="inquiry-actions"><button class="inquiry-primary" type="submit">Save profile</button></div>
         </form>
@@ -100,5 +132,36 @@ pageStart('Account Settings', 'Your profile, contact details and password.', scr
             <div class="inquiry-actions"><button class="inquiry-primary" type="submit">Change password</button></div>
         </form>
     </section>
+    <section class="inquiry-dialog account-card" aria-labelledby="delete-heading">
+        <form class="inquiry-panel" method="post" action="settings.php" novalidate<?= $customer['delete_after'] ? '' : ' data-confirm="delete-confirm"' ?>>
+            <header class="inquiry-header"><h2 id="delete-heading">Delete account</h2>
+                <p>Your account, bookings and payment records are deleted <?= ACCOUNT_DELETION_DAYS ?> days after you confirm. You can keep the account until then.</p></header>
+            <?= csrfField() ?>
+<?php if ($customer['delete_after']): ?>
+            <input type="hidden" name="action" value="keep_account">
+            <p class="inquiry-status" role="status">Your account will be deleted on <?= e(deletionDateLabel($customer['delete_after'])) ?>.</p>
+            <div class="inquiry-actions"><button class="inquiry-primary" type="submit">Keep my account</button></div>
+<?php elseif ($deleteBlocker): ?>
+            <p class="inquiry-status" role="status"><?= e($deleteBlocker) ?></p>
+<?php else: ?>
+            <input type="hidden" name="action" value="delete_account">
+            <input type="email" value="<?= e($customer['email']) ?>" autocomplete="username" hidden>
+            <div class="inquiry-fields">
+                <?= passwordInput('Current password', 'delete_password', $errors, 'autocomplete="current-password" maxlength="72" required') ?>
+            </div>
+            <div class="inquiry-actions"><button class="inquiry-secondary account-danger" type="submit">Delete account</button></div>
+<?php endif; ?>
+        </form>
+    </section>
 </div>
+<dialog class="inquiry-dialog account-confirm" id="delete-confirm" aria-labelledby="delete-confirm-heading">
+    <div class="inquiry-panel">
+        <header class="inquiry-header"><h2 id="delete-confirm-heading">Do you want to continue?</h2>
+            <p>Your account, bookings and payment records will be deleted in <?= ACCOUNT_DELETION_DAYS ?> days. We will email you, and you can keep the account by signing in before then.</p></header>
+        <div class="inquiry-actions">
+            <button class="inquiry-secondary" type="button" value="cancel" autofocus>Cancel</button>
+            <button class="inquiry-secondary account-danger" type="button" value="confirm">Continue</button>
+        </div>
+    </div>
+</dialog>
 <?php pageEnd();

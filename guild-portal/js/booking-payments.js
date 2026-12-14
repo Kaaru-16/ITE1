@@ -25,6 +25,13 @@ export function paymentPreferenceLabel({ preference, preferred_method }) {
         : 'Payment instructions requested';
 }
 
+// Payment status pill: Unpaid, Partially paid, Paid, or red Overdue once the due date has passed (portal.css).
+export function paymentBadge(payment, badge = document.createElement('span')) {
+    badge.textContent = payment.status;
+    badge.className = `status-badge payment-${payment.overdue ? 'Overdue' : payment.status.replace(/\s+/g, '-')}`;
+    return badge;
+}
+
 function feedback(message, error = false) {
     const notice = part('message');
     notice.textContent = message;
@@ -36,15 +43,17 @@ function renderPayments(data, populateDueDate = true) {
     for (const name of ['total', 'paid', 'balance']) {
         part(name).textContent = formatPaymentAmount(payment[name]);
     }
-    const due = payment.due_date && payment.balance !== '0.00'
-        ? ` · ${payment.overdue ? 'Overdue since' : 'Balance due'} ${dateLabel(payment.due_date)}`
+    paymentBadge(payment, part('status'));
+    part('due').textContent = payment.due_date && payment.balance !== '0.00'
+        ? `${payment.overdue ? 'Overdue since' : 'Balance due'} ${dateLabel(payment.due_date)}`
         : '';
-    part('status').textContent = payment.status + due;
     const preference = paymentPreferenceLabel(payment);
     part('preference').textContent = preference;
     part('preference').hidden = !preference;
     if (populateDueDate) dueForm.elements.due_date.value = payment.due_date ?? '';
     recordForm.elements.amount.max = payment.balance;
+    // Start on the method the traveler asked instructions for (e.g. GCash); staff can still change it.
+    if (!recordForm.elements.method.value) recordForm.elements.method.value = payment.preferred_method_code ?? '';
     recordForm.elements.received_on.max = today;
     dueForm.elements.due_date.min = [today, payment.due_date].filter(Boolean).sort()[0];
     dueForm.hidden = !can_edit;

@@ -175,7 +175,7 @@ html:has(.inquiry-dialog[open]) { overflow: hidden; }
     grid-template-columns: auto minmax(0, 1fr);
     gap: 8px;
 }
-.inquiry-fields :is(input, textarea) {
+.inquiry-fields :is(input, textarea, select) {
     min-width: 0;
     width: 100%;
     min-height: 48px;
@@ -318,9 +318,6 @@ html:has(.inquiry-dialog[open]) { overflow: hidden; }
 .inquiry-received .inquiry-summary p { font-size: 14px; }
 .inquiry-reference { overflow-wrap: anywhere; }
 .inquiry-reference strong { margin-left: .35em; color: var(--inquiry-accent); }
-.inquiry-payment { display: grid; gap: 10px; }
-.inquiry-payment[hidden], .inquiry-payment-method[hidden], .inquiry-payment-notice:empty { display: none; }
-.inquiry-payment h3 { font: 700 19px/1.25 Lora, Georgia, serif; }
 .inquiry-payment-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .inquiry-dialog .inquiry-payment-actions :is(button, a) {
     min-height: 42px;
@@ -342,20 +339,6 @@ html:has(.inquiry-dialog[open]) { overflow: hidden; }
 .inquiry-fields .inquiry-addons input { width: auto; min-height: 0; accent-color: var(--inquiry-accent); }
 .inquiry-addon-lines { display: grid; gap: 6px; }
 .inquiry-addon-lines:empty { display: none; }
-.inquiry-payment-method { display: grid; gap: 8px; }
-.inquiry-payment-method label { color: var(--inquiry-muted); font-size: 14px; }
-.inquiry-payment-method select {
-    min-height: 42px;
-    max-width: 100%;
-    padding: 0 12px;
-    border: 1px solid #fff6;
-    border-radius: 12px;
-    background: #3c3e3f;
-    color: #fff;
-    font: inherit;
-}
-.inquiry-payment-notice { color: var(--inquiry-accent); font-size: 14px; }
-.inquiry-payment-notice.is-error { color: var(--inquiry-error); }
 .inquiry-review {
     padding: 14px 16px;
     border: 1px solid #fff5;

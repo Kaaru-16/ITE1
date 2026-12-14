@@ -1,5 +1,5 @@
 <?php
-// Director: tour packages, one per nation page (edit name, price, description and visibility).
+// Director: tour packages, one per nation page (edit name, price, description and visibility; the editor opens under its row).
 $fragmentRoute = 'packages';
 $handlePost = static fn(PDO $db, array $input): string => savePackage($db, $input);
 require __DIR__ . '/includes/director-fragment.php';
@@ -25,25 +25,6 @@ if ($id !== null) {
 </div>
 <?php if ($notice !== ''): ?>
     <p class="departure-notice" role="<?= $noticeIsError ? 'alert' : 'status' ?>"><?= departureEsc($notice) ?></p>
-<?php endif; ?>
-
-<?php if ($edit !== null): ?>
-<section class="departure-panel departure-editor" aria-labelledby="package-editor">
-    <h2 id="package-editor">Edit package</h2>
-    <form method="post" action="packages.php">
-        <?= fragmentCsrf($csrf) ?>
-        <input type="hidden" name="id" value="<?= departureEsc($edit['package_id']) ?>">
-        <label>Package name <input name="package_name" maxlength="80" required value="<?= departureEsc($edit['package_name'] ?? '') ?>"></label>
-        <label>Nation <input value="<?= departureEsc($edit['nation_name']) ?>" readonly></label>
-        <label>Base price per traveler (PHP) <input name="package_price" inputmode="decimal" pattern="[0-9]{1,8}(\.[0-9]{1,2})?" required value="<?= departureEsc($edit['package_price'] ?? '') ?>"></label>
-        <label class="departure-search">Description <input name="description" maxlength="500" value="<?= departureEsc($edit['description'] ?? '') ?>"></label>
-        <div class="departure-form-actions">
-            <label><input type="checkbox" name="is_active" value="1" <?= !empty($edit['is_active']) ? 'checked' : '' ?>> Active (visible to customers)</label>
-            <button class="departure-button" type="submit">Save package</button>
-            <a class="departure-quiet" href="packages.php">Cancel</a>
-        </div>
-    </form>
-</section>
 <?php endif; ?>
 
 <form class="departure-panel departure-filters" method="get" action="packages.php">
@@ -85,6 +66,26 @@ if ($id !== null) {
                         <a class="departure-quiet" href="departures.php?<?= departureEsc(http_build_query(['q' => $row['package_name']])) ?>" data-workspace-link="departures">Slots</a>
                     </td>
                 </tr>
+                <?php if ($edit && (string) $edit['package_id'] === (string) $row['package_id']): ?>
+                <tr><td colspan="8">
+                    <section class="departure-editor" aria-labelledby="package-editor">
+                        <h2 id="package-editor">Edit package</h2>
+                        <form method="post" action="packages.php">
+                            <?= fragmentCsrf($csrf) ?>
+                            <input type="hidden" name="id" value="<?= departureEsc($edit['package_id']) ?>">
+                            <label>Package name <input name="package_name" maxlength="80" required value="<?= departureEsc($edit['package_name'] ?? '') ?>"></label>
+                            <label>Nation <input value="<?= departureEsc($edit['nation_name']) ?>" readonly></label>
+                            <label>Base price per traveler (PHP) <input name="package_price" inputmode="decimal" pattern="[0-9]{1,8}(\.[0-9]{1,2})?" required value="<?= departureEsc($edit['package_price'] ?? '') ?>"></label>
+                            <label class="departure-search">Description <input name="description" maxlength="500" value="<?= departureEsc($edit['description'] ?? '') ?>"></label>
+                            <div class="departure-form-actions">
+                                <label><input type="checkbox" name="is_active" value="1" <?= !empty($edit['is_active']) ? 'checked' : '' ?>> Active (visible to customers)</label>
+                                <button class="departure-button" type="submit">Save package</button>
+                                <a class="departure-quiet" href="packages.php">Cancel</a>
+                            </div>
+                        </form>
+                    </section>
+                </td></tr>
+                <?php endif; ?>
             <?php endforeach; ?>
             </tbody>
         </table>

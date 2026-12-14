@@ -520,22 +520,28 @@ body.workspace-mode .app-bg { opacity: 1; }
     font-weight: 600;
 }
 
-.status-Pending {
+.status-Pending, .payment-Unpaid {
     background: #463721;
     color: #f6d18f;
     border: 1px solid #997746;
 }
 
-.status-In-review {
+.status-In-review, .payment-Partially-paid {
     background: #4b3548;
     color: #f3d3ea;
     border: 1px solid #916c89;
 }
 
-.status-Confirmed {
+.status-Confirmed, .payment-Paid {
     background: #274339;
     color: #cbedd9;
     border: 1px solid #65937b;
+}
+
+.payment-Overdue {
+    background: #4a2626;
+    color: #f8caca;
+    border: 1px solid #a05a5a;
 }
 
 .assignee-pill {

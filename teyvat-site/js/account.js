@@ -1,4 +1,4 @@
-// Account pages: password toggle, phone field, email codes, profile menu and countdowns.
+// Account pages: password toggle, phone field, email codes, delete confirmation, profile menu and countdowns.
 (() => {
     // Opened as a file or on another port: reload it from XAMPP.
     const local = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) && location.port !== "";
@@ -21,6 +21,21 @@
         button.setAttribute("aria-label", button.title);
     }));
 
+    // Sign-up draft: typed values (never passwords) survive a refresh, in this tab only.
+    const draftForm = document.querySelector("form[data-draft]");
+    const draftKey = `teyvat-draft:${location.pathname}`;
+    const draft = JSON.parse(sessionStorage.getItem(draftKey) || "{}");
+    const saveDraft = changes => draftForm && sessionStorage.setItem(draftKey, JSON.stringify(Object.assign(draft, changes)));
+    if (draftForm) {
+        const { full_name: name, email } = draftForm.elements;
+        // Values the server sent back (after a failed submit) win over the draft.
+        if (!name.value) name.value = draft.full_name ?? "";
+        if (!email.value) email.value = draft.email ?? "";
+        draftForm.addEventListener("input", () => saveDraft({ full_name: name.value, email: email.value }));
+        // On the document, so this runs after the email check, which can still stop the submit.
+        document.addEventListener("submit", event => event.target === draftForm && !event.defaultPrevented && sessionStorage.removeItem(draftKey));
+    }
+
     // Mobile number field (js/phone-field.js).
     document.querySelectorAll("[data-phone-field]").forEach(field => window.phoneField(field, field.dataset));
 
@@ -31,29 +46,50 @@
         input.setSelectionRange(caret, caret);
     }));
 
-    // Sign-up email: send a 6-digit code (api/verify-email.php), then confirm it.
+    // Email codes (api/verify-email.php): sign-up verifies the email; Account Settings ([data-verify-phone])
+    // confirms a new mobile number with a code sent to the account's email.
     const verify = document.querySelector("[data-email-verify]");
     if (verify) {
         const email = verify.querySelector("input");
+        const form = email.form;
+        const phoneMode = "verifyPhone" in verify.dataset;
+        const verifiedText = verify.dataset.verifiedText || "Email verified.";
         const send = verify.querySelector("[data-send-code]");
         const status = verify.querySelector("[data-email-status]");
         const emailError = verify.querySelector(".inquiry-field-error");
         const codeField = document.querySelector("[data-code-field]");
-        const code = codeField.querySelector("input");
-        const confirm = codeField.querySelector("[data-confirm-code]");
+        const boxes = [...codeField.querySelectorAll("input")];
         const codeError = codeField.querySelector(".inquiry-field-error");
         const intro = status.textContent;
         let verified = verify.dataset.verified;
+        let checking = false;
         let wait = 0;
         let timer;
 
         const address = () => email.value.trim().toLowerCase();
         const isVerified = () => verified !== "" && verified === address();
+        // Settings: the code is needed only while the number differs from the saved one ("" when removed).
+        const phoneDigits = () => {
+            const number = form.elements.phone?.value.replace(/\D/g, "");
+            return number ? form.elements.phoneCode.value.replace(/\D/g, "") + number : "";
+        };
+        const needed = () => !phoneMode || phoneDigits() !== verify.dataset.currentPhone;
         const showError = (input, box, message) => {
             box.textContent = message;
             if (!message) return input.removeAttribute("aria-invalid");
             input.setAttribute("aria-invalid", "true");
             input.setAttribute("aria-describedby", box.id);
+        };
+        // Code boxes: "ok" turns them green, "bad" red.
+        const code = () => boxes.map(box => box.value).join("");
+        const markCode = (state = "", message = "") => {
+            boxes.forEach(box => {
+                box.dataset.state = state;
+                box.readOnly = state === "ok";
+            });
+            showError(boxes[0], codeError, message);
+            if (state !== "bad") boxes[0].removeAttribute("aria-invalid"); // the message can stay while they retype
+            saveDraft({ code: code(), codeFor: address() });
         };
         const setStatus = (text, ok = false) => {
             status.textContent = text;
@@ -66,18 +102,26 @@
         };
         const post = body => fetch(new URL("api/verify-email.php", document.baseURI), {
             method: "POST",
-            headers: { "Content-Type": "application/json", "X-CSRF-Token": email.form.elements.csrf.value },
+            headers: { "Content-Type": "application/json", "X-CSRF-Token": form.elements.csrf.value },
             body: JSON.stringify({ ...body, email: address() }),
         }).then(response => response.json()).catch(() => ({ message: "Could not reach the server. Check your connection and try again." }));
 
-        window.emailField.suggest(email, email.parentElement);
+        if (!email.readOnly) window.emailField.suggest(email, email.parentElement);
+        if (phoneMode) {
+            const showVerify = () => {
+                verify.hidden = !needed();
+                if (verify.hidden) codeField.hidden = true;
+            };
+            ["input", "change"].forEach(type => form.addEventListener(type, showVerify));
+            showVerify();
+        }
         email.addEventListener("input", () => {
             // A new address needs a new code.
             clearInterval(timer);
             wait = 0;
             codeField.hidden = true;
             showError(email, emailError, "");
-            setStatus(isVerified() ? "Email verified." : intro, isVerified());
+            setStatus(isVerified() ? verifiedText : intro, isVerified());
             render();
         });
         send.addEventListener("click", async () => {
@@ -90,11 +134,11 @@
             const reply = await post({ action: "send" });
             if (reply.success) {
                 codeField.hidden = false;
-                code.value = "";
-                showError(code, codeError, "");
+                boxes.forEach(box => box.value = "");
+                markCode();
                 showError(email, emailError, "");
                 setStatus(reply.message);
-                code.focus();
+                boxes[0].focus();
                 wait = 60;
                 timer = setInterval(() => {
                     if (--wait <= 0) clearInterval(timer);
@@ -105,42 +149,83 @@
             }
             render();
         });
-        code.addEventListener("input", () => {
-            code.value = code.value.replace(/\D/g, "").slice(0, 6);
-            showError(code, codeError, "");
-        });
-        code.addEventListener("keydown", event => {
-            if (event.key !== "Enter") return;
-            event.preventDefault(); // Enter confirms the code
-            confirm.click();
-        });
-        confirm.addEventListener("click", async () => {
-            if (!/^\d{6}$/.test(code.value)) {
-                showError(code, codeError, "Enter the 6-digit code from the email.");
-                return code.focus();
-            }
-            confirm.disabled = true;
-            const reply = await post({ action: "confirm", code: code.value });
-            confirm.disabled = false;
+        // The code is checked as soon as all 6 digits are in.
+        const check = async () => {
+            if (checking || !/^\d{6}$/.test(code())) return;
+            checking = true;
+            const reply = await post({ action: "confirm", code: code() });
+            checking = false;
             if (!reply.success) {
-                showError(code, codeError, reply.message);
-                return code.focus();
+                // Wrong code: the digits clear for the next attempt.
+                boxes.forEach(box => box.value = "");
+                markCode("bad", reply.message);
+                if (!reply.newCode) return boxes[0].focus();
+                // Code used up: the boxes stay locked until Resend code sends a new one.
+                boxes.forEach(box => box.readOnly = true);
+                return document.activeElement.blur();
             }
             verified = address();
-            codeField.hidden = true;
+            markCode("ok");
+            document.activeElement.blur(); // show the green, not the focus ring
             showError(email, emailError, "");
-            setStatus("Email verified.", true);
+            setStatus(verifiedText, true);
             render();
+        };
+        boxes.forEach((box, i) => {
+            box.addEventListener("focus", () => box.select());
+            // Typing or pasting fills this box and the ones after it.
+            box.addEventListener("input", () => {
+                const digits = box.value.replace(/\D/g, "").slice(0, boxes.length - i);
+                box.value = "";
+                [...digits].forEach((digit, n) => boxes[i + n].value = digit);
+                boxes[Math.min(i + digits.length, boxes.length - 1)].focus();
+                markCode("", codeError.textContent); // the red clears; "attempts left" stays
+                check();
+            });
+            box.addEventListener("keydown", event => {
+                const move = { ArrowLeft: -1, ArrowRight: 1, Backspace: box.value ? 0 : -1 }[event.key];
+                if (event.key === "Enter") event.preventDefault();
+                if (!move || box.readOnly || !boxes[i + move]) return;
+                event.preventDefault();
+                if (event.key === "Backspace") boxes[i + move].value = "";
+                boxes[i + move].focus();
+            });
         });
-        email.form.addEventListener("submit", event => {
-            if (isVerified()) return;
+        form.addEventListener("submit", event => {
+            if (isVerified() || !needed()) return;
             event.preventDefault();
-            showError(email, emailError, "Verify this email: send a code, then enter it below.");
-            (codeField.hidden ? send : code).focus();
+            showError(email, emailError, phoneMode ? "Confirm the new number: send a code, then enter it below."
+                : "Verify this email: send a code, then enter it below.");
+            (codeField.hidden ? send : boxes[0]).focus();
         });
-        setStatus(status.textContent, isVerified());
+        // After a refresh: show the code boxes again for the address the code was sent to.
+        if (draft.codeFor && draft.codeFor === address()) {
+            codeField.hidden = false;
+            [...(draft.code ?? "")].forEach((digit, i) => boxes[i] && (boxes[i].value = digit));
+            markCode(isVerified() ? "ok" : "");
+        }
+        setStatus(isVerified() ? verifiedText : status.textContent, isVerified());
         render();
     }
+
+    // Account deletion: ask "Do you want to continue?" before the form is sent.
+    document.querySelectorAll("form[data-confirm]").forEach(form => {
+        const dialog = document.getElementById(form.dataset.confirm);
+        let confirmed = false;
+        form.addEventListener("submit", event => {
+            if (confirmed) return;
+            event.preventDefault();
+            dialog.showModal();
+        });
+        dialog.addEventListener("click", event => {
+            const choice = event.target.closest("button")?.value;
+            if (!choice && event.target !== dialog) return; // a click on the backdrop cancels
+            dialog.close();
+            if (choice !== "confirm") return;
+            confirmed = true;
+            form.requestSubmit();
+        });
+    });
 
     // Profile icon menu, like the Guild Portal's.
     const icon = paths => `<svg aria-hidden="true" viewBox="0 0 24 24">${paths}</svg>`;

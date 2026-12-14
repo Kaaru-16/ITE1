@@ -27,7 +27,7 @@ window.phoneField = (() => {
             fields.forEach(field => field.formatterLoaded());
         });
         document.head.append(formatter);
-        fetch(new URL("data/phone-lengths.json?v=2", site), { cache: "no-cache", signal: AbortSignal.timeout(5000) })
+        fetch(new URL("data/phone-lengths.json", site), { cache: "no-cache", signal: AbortSignal.timeout(5000) })
             .then(response => {
                 if (!response.ok) throw new Error("Phone metadata unavailable");
                 return response.json();

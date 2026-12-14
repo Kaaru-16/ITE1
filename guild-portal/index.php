@@ -18,9 +18,7 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
     <meta name="csrf-token" content="<?= htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8') ?>">
     <title>Teyvat Travel Services — Guild Portal</title>
     <link rel="icon" href="../teyvat-site/image/site-icon.png" type="image/png">
-    <?php require __DIR__ . '/includes/portal-styles.php'; ?>
-    <link rel="stylesheet" href="../shared/css/departures.css?v=<?= filemtime(dirname(__DIR__) . '/shared/css/departures.css') ?>">
-    <link rel="stylesheet" href="css/departures.css?v=<?= filemtime(__DIR__ . '/css/departures.css') ?>">
+<?php require __DIR__ . '/includes/portal-styles.php'; ?>
 </head>
 <body class="<?= $resumeWorkspace ? 'workspace-mode' : 'auth-mode' ?>">
 
@@ -203,11 +201,8 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
                 <div class="detail-left">
                     <div class="panel-card">
                         <h3 class="card-heading">Trip details</h3>
-                        <div class="info-grid-3">
-                            <div>
-                                <span class="field-label">Nation / package</span>
-                                <p id="detailNation" class="field-value">-</p>
-                            </div>
+                        <!-- Key facts first: when, how many and how much. -->
+                        <div class="info-grid-3 detail-highlights">
                             <div>
                                 <span class="field-label">Preferred travel date</span>
                                 <p id="detailDate" class="field-value">-</p>
@@ -217,30 +212,29 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
                                 <span class="field-label">Travelers</span>
                                 <p id="detailGuests" class="field-value">-</p>
                             </div>
-                        </div>
-                        <hr class="card-divider">
-                        <div class="info-grid-2">
-                            <div>
-                                <span class="field-label">Per-person rate</span>
-                                <p id="detailRate" class="field-value">-</p>
-                            </div>
                             <div>
                                 <span class="field-label">Estimated total</span>
-                                <p id="detailTotal" class="field-value text-gold">-</p>
+                                <p id="detailTotal" class="field-value">-</p>
+                                <p id="detailRate" class="field-label">-</p>
                             </div>
                         </div>
-                        <div class="mt-20">
-                            <span class="field-label">Special requests</span>
-                            <p id="detailRequests" class="field-value">-</p>
+                        <!-- Package and requests; a booking on a scheduled departure shows its tour code and down payment first. -->
+                        <div class="info-grid-3">
+                            <div>
+                                <span class="field-label">Nation / package</span>
+                                <p id="detailNation" class="field-value">-</p>
+                            </div>
+                            <div id="detailDeparture" hidden>
+                                <div><span class="field-label">Tour code</span><p id="detailDepartureCode" class="field-value"></p></div>
+                                <div><span class="field-label">Down payment per traveler</span><p id="detailDownpayment" class="field-value"></p></div>
+                            </div>
+                            <div class="detail-requests">
+                                <span class="field-label">Special requests</span>
+                                <p id="detailRequests" class="field-value">-</p>
+                            </div>
                         </div>
-                        <div id="detailDeparture" class="info-grid-2 mt-20" hidden>
-                            <div><span class="field-label">Tour code</span><p id="detailDepartureCode" class="field-value"></p></div>
-                            <div><span class="field-label">Down payment per traveler</span><p id="detailDownpayment" class="field-value"></p></div>
-                        </div>
-                    </div>
-
-                    <div class="panel-card mt-20">
-                        <h3 class="card-heading">Traveler contact</h3>
+                        <hr class="card-divider">
+                        <h4 class="detail-subheading">Traveler contact</h4>
                         <div class="info-grid-3">
                             <div>
                                 <span class="field-label">Lead traveler</span>
@@ -256,28 +250,29 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
                             </div>
                         </div>
                     </div>
-                    <!-- Staff Review & Assignment -->
+                    <!-- Staff Review & Assignment: the fields and Save share one row. -->
                     <div class="panel-card">
                         <h3 class="card-heading">Staff review</h3>
-                        <div class="form-group" id="reviewDepartureField" hidden>
-                            <label for="reviewDeparture">Scheduled departure</label>
-                            <select id="reviewDeparture" class="form-control" aria-describedby="reviewCapacity"></select>
-                        </div>
                         <p id="reviewCapacity" class="field-label" role="status"></p>
-                        <div class="form-group">
-                            <label for="detailStatusSelect">Status</label>
-                            <select id="detailStatusSelect" class="form-control">
-                                <option value="Pending">Pending</option>
-                                <option value="In review">In review</option>
-                                <option value="Confirmed">Confirmed</option>
-                            </select>
+                        <div class="review-fields">
+                            <div class="form-group" id="reviewDepartureField" hidden>
+                                <label for="reviewDeparture">Scheduled departure</label>
+                                <select id="reviewDeparture" class="form-control" aria-describedby="reviewCapacity"></select>
+                            </div>
+                            <div class="form-group">
+                                <label for="detailStatusSelect">Status</label>
+                                <select id="detailStatusSelect" class="form-control">
+                                    <option value="Pending">Pending</option>
+                                    <option value="In review">In review</option>
+                                    <option value="Confirmed">Confirmed</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="detailAssigneeSelect">Assigned to</label>
+                                <select id="detailAssigneeSelect" class="form-control"></select>
+                            </div>
+                            <button id="saveBookingBtn" class="btn-gold-full" type="button">Save changes</button>
                         </div>
-                        <div class="form-group">
-                            <label for="detailAssigneeSelect">Assigned to</label>
-                            <select id="detailAssigneeSelect" class="form-control"></select>
-                        </div>
-                        <hr class="card-divider">
-                        <button id="saveBookingBtn" class="btn-gold-full" type="button">Save changes</button>
                         <div id="saveToast" class="save-toast hidden" role="status"></div>
                     </div>
                 </div>
@@ -506,6 +501,7 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
 
     </main>
 
-    <script type="module" src="js/portal.js?v=<?= filemtime(__DIR__ . '/js/portal.js') ?>"></script>
+    <script src="../shared/js/suggest-field.js" defer></script>
+    <script type="module" src="js/portal.js"></script>
 </body>
 </html>

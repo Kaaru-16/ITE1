@@ -93,7 +93,7 @@ function bookingDepartureChoices(PDO $db, array $actor, array $input): never
 
     $date = $booking['travel_date'];
     if ($booking['departure_id'] === null && (!departureDate($date) || $date < bookingToday()->format('Y-m-d'))) {
-        reply(['linked' => false, 'departures' => []]);
+        reply(['linked' => false, 'departures' => [], 'expired' => true]);
     }
     $filters = $booking['departure_id'] === null
         ? ['from' => $date, 'to' => $date, 'package' => $booking['package_id']]
@@ -108,7 +108,7 @@ function bookingDepartureChoices(PDO $db, array $actor, array $input): never
             'slots' => (int) $row['slots'],
         ];
     }
-    reply(['linked' => $booking['departure_id'] !== null, 'departures' => $choices]);
+    reply(['linked' => $booking['departure_id'] !== null, 'departures' => $choices, 'package_id' => (string) $booking['package_id']]);
 }
 
 function saveLiveStaff(PDO $db, array $input, bool $signup): never

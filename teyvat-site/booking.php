@@ -8,8 +8,7 @@ $orderId = departureId($_GET['ref'] ?? null);
 $booking = customerBooking(db(), $customerId, $orderId);
 if (!$booking) {
     http_response_code(404);
-    pageStart('Booking not found');
-    echo '<p><a class="inquiry-status" href="bookings.php">&larr; Back to my bookings</a></p>';
+    pageStart('Booking not found', back: ['bookings.php', 'Back to my bookings']);
     pageEnd();
     exit;
 }
@@ -53,6 +52,7 @@ $items = bookingInvoiceLines($booking);
 $passengers = orderPassengers($booking['passengers']);
 $payment = $booking['payment'];
 $editable = passengersEditable($booking);
+$returnDate = $booking['end_date'] ?? bookingReturnDate($booking['travel_date'], $booking['nation_name']);
 
 function passengerForm(string $action, array $values, array $errors, ?string $passengerId = null): string
 {
@@ -62,36 +62,45 @@ function passengerForm(string $action, array $values, array $errors, ?string $pa
         . input('Full name', 'full_name', $values['full_name'] ?? '', $errors, 'maxlength="120" required')
         . input('Birth date', 'birth_date', $values['birth_date'] ?? '', $errors, 'type="date" max="' . bookingToday()->format('Y-m-d') . '"')
         . select('Gender', 'gender', ['' => 'Not specified'] + array_combine(PASSENGER_GENDERS, PASSENGER_GENDERS), (string) ($values['gender'] ?? ''), $errors)
-        . input('Nationality', 'nationality', $values['nationality'] ?? '', $errors, 'maxlength="80"')
-        . input('Passport / ID no.', 'document_no', $values['document_no'] ?? '', $errors, 'maxlength="40"', true)
-        . input('Special needs', 'special_needs', $values['special_needs'] ?? '', $errors, 'maxlength="240"', true)
+        . input('Nationality', 'nationality', $values['nationality'] ?? '', $errors, 'maxlength="80" list="nationalities" autocomplete="off"')
+        . input('Passport / ID no.', 'document_no', $values['document_no'] ?? '', $errors, 'maxlength="40"')
+        . input('Special needs', 'special_needs', $values['special_needs'] ?? '', $errors, 'maxlength="240"')
         . '<div class="inquiry-actions"><button class="inquiry-primary" type="submit">' . ($passengerId ? 'Save passenger' : 'Add passenger') . '</button></div>'
         . '</div></form>';
     return $html;
 }
 
-pageStart($booking['invoice_no'] ?? 'Booking ' . $orderId, $booking['package_name'] . ' · ' . $booking['order_status'] . ' · ' . PRICE_NOTE);
+pageStart($booking['invoice_no'] ?? 'Booking ' . $orderId, $booking['package_name'] . ' · ' . $booking['order_status'] . ' · ' . PRICE_NOTE, scripts: ['../shared/js/suggest-field.js'], back: ['bookings.php', 'Back to my bookings']);
 ?>
-<p><a class="inquiry-status" href="bookings.php">&larr; Back to my bookings</a></p>
 
-<div class="account-columns">
-    <?php if ($payment['due_date'] && $payment['balance'] !== '0.00'): ?>
-        <section class="inquiry-dialog account-card" aria-label="Payment deadline"><div class="inquiry-panel">
-            <span class="inquiry-eyebrow">Payment deadline · <?= displayDate($payment['due_date']) ?></span>
-            <?= countdown($payment['due_date'], true) ?>
-            <p class="inquiry-muted">Balance <?= departureMoney($payment['balance']) ?><?= $payment['overdue'] ? ' · Overdue' : '' ?></p>
-        </div></section>
-    <?php endif; ?>
-    <?php if ($booking['travel_date'] >= bookingToday()->format('Y-m-d')): ?>
-        <section class="inquiry-dialog account-card" aria-label="Departure countdown"><div class="inquiry-panel">
-            <span class="inquiry-eyebrow">Departure · <?= displayDate($booking['travel_date']) ?></span>
-            <?= countdown($booking['travel_date'], false) ?>
-            <p class="inquiry-muted"><?= e($booking['tour_code'] ?? '') ?></p>
-        </div></section>
-    <?php endif; ?>
-</div>
-
-<div class="account-columns">
+<!-- One screen on wide displays: payment and trip, then the invoice, then the passengers, side by side. -->
+<div class="account-columns account-booking">
+    <div class="account-stack">
+    <section class="inquiry-dialog account-card" aria-labelledby="payment-heading"><div class="inquiry-panel">
+        <header class="account-card-head"><h2 id="payment-heading">Payment</h2><?= paymentPill($payment) ?></header>
+        <?php if ($payment['due_date'] && $payment['balance'] !== '0.00'): ?>
+            <p class="account-deadline"><span class="inquiry-eyebrow">Payment deadline · <?= displayDate($payment['due_date']) ?></span><?= countdown($payment['due_date'], true) ?></p>
+        <?php endif; ?>
+        <div class="account-facts">
+            <?= factTile('Paid', departureMoney($payment['paid']), 'green', 'of ' . departureMoney($payment['total']) . ' total') ?>
+            <?= factTile('Balance', departureMoney($payment['balance']), 'gold') ?>
+        </div>
+        <?php if ($booking['departure_downpayment'] !== null): ?>
+            <p class="inquiry-hint">Down payment to reserve: <?= departureMoney(paymentDecimal(paymentCents($booking['departure_downpayment']) * (int) $booking['pax_number'])) ?>.
+                Quote <?= e($booking['invoice_no']) ?> when paying.</p>
+        <?php endif; ?>
+    </div></section>
+    <section class="inquiry-dialog account-card" aria-labelledby="trip-heading"><div class="inquiry-panel">
+        <header class="account-card-head"><h2 id="trip-heading">Trip</h2><?= statusPill($booking['order_status']) ?></header>
+        <?php if ($booking['travel_date'] >= bookingToday()->format('Y-m-d')): ?>
+            <p class="account-deadline"><span class="inquiry-eyebrow">Departure · <?= displayDate($booking['travel_date']) ?></span><?= countdown($booking['travel_date'], false) ?></p>
+        <?php endif; ?>
+        <div class="account-facts">
+            <?= factTile('Travel date', displayDate($booking['travel_date']), '', $returnDate ? 'Return ' . displayDate($returnDate) : '') ?>
+            <?= passengerTile($booking) ?>
+        </div>
+    </div></section>
+    </div>
     <section class="inquiry-dialog account-card" aria-labelledby="invoice-heading"><div class="inquiry-panel">
         <header class="inquiry-header"><span class="inquiry-eyebrow">Issued <?= displayDate($booking['created_at']) ?></span><h2 id="invoice-heading">Invoice</h2></header>
         <div class="inquiry-summary">
@@ -101,28 +110,26 @@ pageStart($booking['invoice_no'] ?? 'Booking ' . $orderId, $booking['package_nam
                 <div class="inquiry-summary-row"><span>Departure</span><strong><?= e($booking['tour_code']) ?> · <?= displayDate($booking['travel_date']) ?> to <?= displayDate($booking['end_date']) ?></strong></div>
                 <div class="inquiry-summary-row"><span>Route</span><strong><?= e("{$booking['departure_city']} to {$booking['destination_city']} · {$booking['carrier']}") ?></strong></div>
             <?php endif; ?>
+            <?php if ($booking['order_req']): ?><div class="inquiry-summary-row"><span>Special requests</span><strong><?= nl2br(e($booking['order_req'])) ?></strong></div><?php endif; ?>
         </div>
         <div class="account-scroll">
         <table class="account-table">
-            <thead><tr><th scope="col">Item</th><th scope="col" class="num">Qty</th><th scope="col" class="num">Unit price</th><th scope="col" class="num">Amount</th></tr></thead>
+            <thead><tr><th scope="col">Item</th><th scope="col" class="num">Amount</th></tr></thead>
             <tbody>
             <?php foreach ($items as $item): ?>
-                <tr><td><?= e($item['description']) ?></td><td class="num"><?= (int) $item['quantity'] ?></td>
-                    <td class="num"><?= departureMoney($item['unit_price']) ?></td><td class="num"><?= departureMoney($item['amount']) ?></td></tr>
+                <tr><td><?= e($item['description']) ?><small><?= (int) $item['quantity'] ?> × <?= departureMoney($item['unit_price']) ?></small></td>
+                    <td class="num"><?= departureMoney($item['amount']) ?></td></tr>
             <?php endforeach; ?>
             </tbody>
-            <tfoot>
-                <tr><th scope="row" colspan="3">Total</th><td class="num"><?= departureMoney($payment['total']) ?></td></tr>
-                <tr><th scope="row" colspan="3">Paid</th><td class="num"><?= departureMoney($payment['paid']) ?></td></tr>
-            </tfoot>
+        </table>
+        <table class="account-table account-totals" aria-label="Invoice totals">
+            <tbody>
+                <tr><th scope="row">Total</th><td class="num"><?= departureMoney($payment['total']) ?></td></tr>
+                <tr><th scope="row">Paid</th><td class="num"><?= departureMoney($payment['paid']) ?></td></tr>
+                <tr class="account-balance"><th scope="row">Balance due</th><td class="num"><?= departureMoney($payment['balance']) ?></td></tr>
+            </tbody>
         </table>
         </div>
-        <p class="inquiry-estimate">Balance · <?= e($payment['status']) ?> <strong><?= departureMoney($payment['balance']) ?></strong></p>
-        <?php if ($booking['departure_downpayment'] !== null): ?>
-            <p class="inquiry-hint">Down payment to reserve: <?= departureMoney(paymentDecimal(paymentCents($booking['departure_downpayment']) * (int) $booking['pax_number'])) ?>.
-                Quote <?= e($booking['invoice_no']) ?> when paying.</p>
-        <?php endif; ?>
-        <?php if ($booking['order_req']): ?><p class="inquiry-muted">Special requests: <?= nl2br(e($booking['order_req'])) ?></p><?php endif; ?>
     </div></section>
 
     <section class="inquiry-dialog account-card" id="passengers" aria-labelledby="passenger-heading"><div class="inquiry-panel">
@@ -147,4 +154,5 @@ pageStart($booking['invoice_no'] ?? 'Booking ' . $orderId, $booking['package_nam
         <?php endif; ?>
     </div></section>
 </div>
+<?= nationalityList('nationalities') ?>
 <?php pageEnd();

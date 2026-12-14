@@ -1,11 +1,9 @@
-@import url("shared.css?v=10");
+@import url("shared.css");
 
 :root { --gold: #ffeeab; }
 
 img { width: 100%; }
-.skip:focus { top: 0; }
 h1, h2, h3 { line-height: 1.15; font-family: var(--display); font-weight: 700; letter-spacing: 0; }
-.skip { position: fixed; top: -80px; background: white; padding: 12px; z-index: 20; color: #2e2444; }
 .landing-page {
     --display: HYWenHei, Cambria, Georgia, serif;
     background: #000;

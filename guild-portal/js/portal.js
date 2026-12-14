@@ -1,10 +1,10 @@
 import { bindProfileForms } from './account-settings.js';
-import { formatPaymentAmount, openBookingPayments, paymentPreferenceLabel } from './booking-payments.js?v=4';
-import { bindFragmentView } from './fragment-view.js?v=2';
-import { bindReturnDate } from './departure-dates.js?v=1';
+import { formatPaymentAmount, openBookingPayments, paymentBadge, paymentPreferenceLabel } from './booking-payments.js';
+import { bindFragmentView } from './fragment-view.js';
+import { bindReturnDate } from './departure-dates.js';
 import { post, request } from './portal-api.js';
 import { bindWorkspaceMenu, renderWorkspaceIdentity } from './workspace-menu.js';
-import './theme.js?v=2';
+import './theme.js';
 
 const byId = id => document.getElementById(id);
 const workspaceRoutes = {
@@ -403,9 +403,9 @@ async function loadReviewCapacity(booking) {
 }
 
 function renderReviewCapacity() {
-    const { booking, linked, departures } = departureReview;
+    const { booking, linked, departures, expired } = departureReview;
     const departure = linked ? departures[0] : departures.find(d => d.id === byId('reviewDeparture').value);
-    let message;
+    let message, canAdd = false;
     if (departure) {
         message = `${departure.slots} of ${departure.capacity} seats available`;
         message += booking.status === 'Confirmed'
@@ -417,9 +417,23 @@ function renderReviewCapacity() {
             ? `${booking.guests} seats needed. A matching departure has enough seats.`
             : `${booking.guests} seats needed. Select a departure to confirm.`;
     } else {
-        message = 'No scheduled departure has enough seats for this package and travel date.';
+        message = expired ? 'This travel date has passed, so no departure can be scheduled for it.'
+            : 'No scheduled departure has enough seats for this package and travel date.';
+        canAdd = !expired && currentUser.role === 'admin';
     }
-    byId('reviewCapacity').textContent = message;
+    const note = byId('reviewCapacity');
+    note.textContent = message;
+    if (canAdd) note.append(' ', addDepartureLink(booking, departureReview.package_id));
+}
+
+// Director shortcut: the Add departure form prefilled with this booking's package, date and rate.
+function addDepartureLink(booking, packageId) {
+    const link = document.createElement('a');
+    link.className = 'action-link';
+    link.href = 'index.php?' + new URLSearchParams({ view: 'departures', new: 1, package_id: packageId,
+        start_date: booking.travel_date, price: booking.rate.toFixed(2) }) + '#departure-editor';
+    link.textContent = 'Add a departure for this date';
+    return link;
 }
 
 async function saveBookingChanges() {
@@ -605,15 +619,23 @@ function renderStaffQueue() {
 
     for (const b of filtered) {
         const tr = tbody.insertRow();
-        for (const [i, value] of [b.reference, b.traveler, b.nation, formatDisplayDate(b.travel_date), b.guests].entries()) {
-            const cell = tr.insertCell();
-            cell.textContent = value;
-            if (i < 2) cell.className = 'strong-cell';
-        }
+        const days = daysUntil(b.travel_date);
+        queueCell(tr, b.reference, b.invoice_no, true);
+        queueCell(tr, b.traveler, b.email, true);
+        queueCell(tr, b.nation, b.package !== b.nation ? b.package : '');
+        const when = days > 0 ? `in ${days} day${days === 1 ? '' : 's'}` : days === 0 ? 'today' : 'departed';
+        const date = queueCell(tr, formatDisplayDate(b.travel_date), [b.departure_code, when].filter(Boolean).join(' · '));
+        // Within a week and not confirmed yet: the date line turns gold.
+        date.classList.toggle('due-soon', days >= 0 && days <= 7 && b.status !== 'Confirmed');
+        queueCell(tr, b.guests);
+        // Booking status, and for the Director the payment status beside it.
         const badge = document.createElement('span');
         badge.className = 'status-badge status-' + b.status.replace(/\s+/g, '-');
         badge.textContent = b.status;
-        tr.insertCell().append(badge);
+        const pills = document.createElement('div');
+        pills.className = 'pill-stack';
+        pills.append(badge, ...(b.payment ? [paymentBadge(b.payment)] : []));
+        tr.insertCell().append(pills);
         const assignee = document.createElement('span');
         assignee.textContent = b.assigned_to;
         if (b.assigned_to === 'Unassigned') assignee.className = 'assignee-pill';
@@ -667,7 +689,7 @@ function openBookingDetail(ref, origin = 'staffQueueView') {
         ? (b.departure_code ? 'Return: ' : 'Estimated return: ') + formatDisplayDate(b.return_date)
         : '';
     byId('detailGuests').textContent = `${b.guests} ${b.guests === 1 ? 'guest' : 'guests'}`;
-    byId('detailRate').textContent = `PHP ${Number(b.rate).toLocaleString()}`;
+    byId('detailRate').textContent = `PHP ${Number(b.rate).toLocaleString()} per person`;
     byId('detailTotal').textContent = `PHP ${(b.rate * b.guests).toLocaleString()}`;
     byId('detailRequests').textContent = b.requests || 'None';
     byId('detailDeparture').hidden = !b.departure_code;
@@ -931,6 +953,26 @@ async function handleStaffDecision(user, decision) {
         purge: 'Staff account permanently deleted.' + (data.unassigned ? ` ${data.unassigned} booking${data.unassigned === 1 ? ' is' : 's are'} now unassigned.` : '')
     }[decision] || (user.status === 'deleted' ? 'Staff account restored as deactivated.' : 'Staff access updated.');
     showMessage('staffAccessMessage', data.success ? done : (data.error || 'Staff access could not be updated.'), data.success);
+}
+
+// Queue cell: a main value with an optional smaller line under it (invoice, email, package, tour code).
+function queueCell(row, value, note, strong = false) {
+    const cell = row.insertCell();
+    cell.textContent = value;
+    if (strong) cell.className = 'strong-cell';
+    if (note) {
+        const small = document.createElement('small');
+        small.className = 'cell-note';
+        small.textContent = small.title = note; // one line, cut with … when narrow; the full text shows on hover
+        cell.append(small);
+    }
+    return cell;
+}
+
+// Whole calendar days from today to an ISO date (negative once it has passed).
+function daysUntil(isoDate) {
+    const now = new Date();
+    return Math.round((Date.parse(isoDate) - Date.parse(calendarDate(now.getFullYear(), now.getMonth(), now.getDate()))) / 864e5);
 }
 
 function formatDisplayDate(isoDate) {
