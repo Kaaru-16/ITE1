@@ -6,6 +6,9 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     exit;
 }
 
+// Replies go to an address that cannot exist (.invalid never resolves), so they bounce instead of reaching the inbox.
+const MAIL_NO_REPLY = 'no-reply@teyvat-travel.invalid';
+
 function mailConfigPath(): string
 {
     return getenv('TEYVAT_MAIL_CONFIG') ?: dirname(__DIR__) . '/database/config/mail.php';
@@ -87,6 +90,8 @@ function sendMail(string $to, string $subject, string $text, ?string $html = nul
     $headers = [
         'From: ' . mb_encode_mimeheader($config['from_name'] ?? 'Teyvat Travel Services') . " <$from>",
         "To: <$to>",
+        'Reply-To: ' . mb_encode_mimeheader('Do not reply') . ' <' . MAIL_NO_REPLY . '>',
+        'Auto-Submitted: auto-generated', // tells vacation responders not to answer
         'Subject: ' . mb_encode_mimeheader($subject),
         'Date: ' . date(DATE_RFC2822),
         'MIME-Version: 1.0',

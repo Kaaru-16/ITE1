@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 pageStart('Account Settings', 'Your profile, contact details and password.', scripts: ['profile-photo']);
 ?>
-<div class="account-columns">
+<div class="account-columns account-settings">
     <section class="inquiry-dialog account-card" aria-labelledby="profile-heading">
         <form class="inquiry-panel" method="post" action="settings.php" novalidate>
             <header class="inquiry-header"><h2 id="profile-heading">Profile</h2><p>Your bookings and invoices use these details.</p></header>

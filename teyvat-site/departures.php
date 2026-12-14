@@ -31,6 +31,6 @@ try {
 }
 
 // Choosing a departure opens the booking dialog.
-pageStart('Tour departures', 'Browse scheduled trips across the seven nations and request seats for your group.', styles: ['../shared/css/departures.css'], scripts: $reservation ? ['inquiry'] : []);
+pageStart('Tour departures', 'Browse scheduled trips across the seven nations and request seats for your group.', styles: ['../shared/css/departures.css'], scripts: ['departure-filters', ...($reservation ? ['inquiry'] : [])]);
 require dirname(__DIR__) . '/shared/departure-content.php';
 pageEnd();

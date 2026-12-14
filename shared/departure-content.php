@@ -58,12 +58,14 @@ $operations = $staffView && !empty($canViewOperations);
             <a class="departure-quiet" href="departures.php">Reset</a>
         </div>
     </form>
+    <?php if ($staffView): // the public site filters by nation in the form above ?>
     <nav class="departure-nations" aria-label="Filter departures by nation">
         <?php foreach (['' => 'All nations'] + array_combine($nations, $nations) as $value => $label): ?>
             <a <?= $filters['nation'] === $value ? 'aria-current="true"' : '' ?>
                 href="<?= departureEsc(departureLink($filters, ['nation' => $value, 'city' => ''])) ?>"><?= departureEsc($label) ?></a>
         <?php endforeach; ?>
     </nav>
+    <?php endif; ?>
     <section class="departure-panel departure-results" aria-labelledby="departure-results">
         <h2 id="departure-results"><?= count($departures) ?> departure<?= count($departures) === 1 ? '' : 's' ?></h2>
         <?php if (!$departures): ?>

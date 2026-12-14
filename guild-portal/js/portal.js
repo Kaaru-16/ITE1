@@ -26,7 +26,6 @@ let allUsers = [];
 let activeBookingRef = null;
 let bookingDetailOrigin = 'staffQueueView';
 let savingBooking = false;
-let bookingFeedbackTimer;
 let departureReview = null;
 
 const today = new Date();
@@ -466,12 +465,10 @@ async function saveBookingChanges() {
         if (booking) loadReviewCapacity(booking);
     }
     const toast = byId('saveToast');
-    clearTimeout(bookingFeedbackTimer);
     toast.className = data.success ? 'save-toast' : 'alert-box';
     toast.textContent = data.success
         ? 'Changes saved.'
         : (data.error || 'The changes could not be saved.');
-    if (data.success) bookingFeedbackTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
 }
 
 function moveCalendar(offset) {

@@ -5,6 +5,9 @@
     --spring: linear(0, .5 18%, 1.06 40%, .98 60%, 1.01 80%, 1);
 }
 
+/* Pop-up messages fading out (shared/js/auto-hide.js). */
+.popup-hiding { opacity: 0; transition: opacity 400ms; }
+
 @media (prefers-reduced-motion: no-preference) {
     /* Page heading. */
     .section-header :is(.page-title, .page-subtitle) { animation: rise 700ms var(--ease-out) backwards; }

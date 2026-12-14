@@ -502,6 +502,7 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
     </main>
 
     <script src="../shared/js/suggest-field.js" defer></script>
+    <script src="../shared/js/auto-hide.js" defer></script>
     <script type="module" src="js/portal.js"></script>
 </body>
 </html>

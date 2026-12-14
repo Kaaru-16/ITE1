@@ -162,11 +162,11 @@ function accountDeletionBlocker(array $bookings): ?string
     $today = bookingToday()->format('Y-m-d');
     foreach ($bookings as $booking) {
         if ($booking['order_status'] !== 'Confirmed') {
-            return "Booking {$booking['order_id']} is still {$booking['order_status']}. You can delete your account once it is confirmed and the trip has ended.";
+            return "Your booking is still {$booking['order_status']}. You can delete your account once it is confirmed and the trip has ended.";
         }
         $end = $booking['end_date'] ?? bookingReturnDate($booking['travel_date'], $booking['nation_name']) ?? $booking['travel_date'];
         if ($end >= $today) {
-            return "Your trip for booking {$booking['order_id']} ends on " . (new DateTimeImmutable($end))->format('F j, Y') . '. You can delete your account after it ends.';
+            return "Your booked trip ends on " . (new DateTimeImmutable($end))->format('F j, Y') . '. You can delete your account after it ends.';
         }
     }
     return null;

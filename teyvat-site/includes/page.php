@@ -228,7 +228,7 @@ function pageStart(string $title, string $subtitle = '', bool $chrome = true, ar
 <?php if ($chrome): ?>
     <script src="js/theme.js"></script>
 <?php endif; ?>
-<?php foreach (['email-field', 'phone-field', ...$scripts, 'account'] as $script): // a name in js/, or a path ending in .js ?>
+<?php foreach (['email-field', 'phone-field', ...$scripts, 'account', '../shared/js/auto-hide.js'] as $script): // a name in js/, or a path ending in .js ?>
     <script src="<?= e(str_ends_with($script, '.js') ? $script : "js/$script.js") ?>" defer></script>
 <?php endforeach; ?>
 </head>

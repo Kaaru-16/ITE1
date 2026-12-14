@@ -126,7 +126,7 @@
 .account-booking form .inquiry-fields { align-content: space-between; }
 .account-booking .account-facts { align-content: end; }
 
-.account-flash { justify-self: start; }
+.account-flash { justify-self: start; align-self: flex-start; } /* as wide as its text, also on full-height pages */
 /* Flash messages and back links sit on the photo background, so they get the card colour for contrast. */
 .account-flash, .account-world a.inquiry-status { display: inline-block; background: var(--surface); }
 
@@ -181,15 +181,30 @@
 .account-world .departure-results h2 { margin: 0 0 14px; }
 .account-world .departure-results tbody tr:nth-child(even) { background: var(--stripe); }
 .account-world .departure-results thead { color: var(--muted); font-size: 12px; text-transform: uppercase; }
-.account-world :is(.departure-button, .departure-quiet, .departure-nations a) { min-height: 42px; padding: 8px 18px; font: 600 14px/1.3 Inter, Arial, sans-serif; }
+.account-world :is(.departure-button, .departure-quiet) { min-height: 42px; padding: 8px 18px; font: 600 14px/1.3 Inter, Arial, sans-serif; }
 .account-world .departure-button:hover { background: #ffe092; }
 .account-world .departure-button[hidden] { display: none; }
-/* Nation filters sit on the photo, so they get the card colour. */
-.account-world .departure-nations { margin: 0; }
-.account-world .departure-nations a { background: var(--surface); backdrop-filter: blur(16px); }
-.account-world .departure-nations a:hover { color: var(--accent); }
-.account-world .departure-nations a[aria-current] { border-color: var(--gold); background: var(--surface); color: var(--accent); }
 .account-world .departure-notice { justify-self: start; margin: 0; padding: 8px 14px; border: 1px solid #ffd05499; border-left-width: 3px; border-radius: 20px; background: var(--surface); color: var(--accent); font-weight: 600; }
+
+/* Departures on large windows: the page fits the window and only the departure list scrolls, under fixed column headings.
+   Shorter windows scroll the whole page, so the list keeps a usable height. */
+@media (min-width: 60.0625rem) and (min-height: 940px) {
+    .traveler-page .account-world:has(> .departure-results) { display: flex; flex-direction: column; gap: 18px; height: 100vh; min-height: 0; }
+    .account-world:has(> .departure-results) > .departure-notice { align-self: flex-start; }
+    .account-world > .departure-results { display: flex; flex-direction: column; flex: 1 1 0; min-height: 12rem; }
+    .account-world .departure-table-scroll { flex: 1; min-height: 0; overflow: auto; }
+    .account-world .departure-table-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--control); }
+}
+/* Account Settings with its three cards side by side: the page fits the window and a long card scrolls its fields;
+   its heading and button stay put. Narrower or shorter windows scroll the whole page. */
+@media (min-width: 1540px) and (min-height: 760px) {
+    .traveler-page .account-world:has(> .account-settings) { display: flex; flex-direction: column; height: 100vh; min-height: 0; }
+    .account-settings { flex: 1 1 0; min-height: 0; }
+    .account-settings > .account-card { display: flex; flex-direction: column; max-height: 100%; min-height: 0; }
+    .account-settings > .account-card > form { min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto; }
+    /* The padding keeps focus outlines inside the scroll area. */
+    .account-settings > .account-card > form > .inquiry-fields { min-height: 0; overflow-y: auto; margin: -4px; padding: 4px; }
+}
 
 @media (max-width: 1100px) {
     .account-world { gap: 22px; padding: 115px 5% 40px; }
