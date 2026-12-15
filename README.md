@@ -68,13 +68,9 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
 
 ## Test accounts
 
-`seed.sql` creates these accounts. They are for testing only.
-
 | Role | Where to sign in | Email | Password |
-| --- | --- | --- | --- |
-| Customer (traveler) | Website, Sign in | `traveler@example.com` | `Traveler#2026` |
-| Director | Guild Portal | `director@example.com` | `Director#2026` |
-| Staff | Guild Portal | `staff@example.com` | `Staff#2026` |
+| Director | Guild Portal | `kirk.anbasdelasma@teyvat.example` | `password126->?$%%%` |
+| Staff | Guild Portal | `staff@teyvat.example` | `08fd3a5a5eb0f573d4d4e8ad` |
 
 The Director sees the KPI overview and manages packages, departures, passengers, and staff. The staff account can review every booking but not manage the catalog.
 

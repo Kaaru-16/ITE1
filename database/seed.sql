@@ -37,4 +37,3 @@ INSERT IGNORE INTO departures (package_id, tour_code, itinerary, start_date, end
     (6, 'NAT-20270102', 'Natlan highlights tour', '2027-01-02', '2027-01-05', 'Toyac Springs', 'Natlan City', 'Culture', 'Teyvat Air', 14800.00, 2960.00, 740.00, 12, 1),
     (6, 'NAT-20270123', 'Natlan highlights tour', '2027-01-23', '2027-01-26', 'Toyac Springs', 'Natlan City', 'Culture', 'Teyvat Air', 14800.00, 2960.00, 740.00, 12, 1),
     (7, 'SNE-20270105', 'Snezhnaya highlights tour', '2027-01-05', '2027-01-08', 'Dragonspine', 'Snezhnaya City', 'Adventure', 'Teyvat Air', 22000.00, 4400.00, 1100.00, 12, 1);
-
