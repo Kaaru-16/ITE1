@@ -381,6 +381,7 @@ async function loadReviewCapacity(booking) {
     byId('reviewDepartureField').hidden = true;
     byId('reviewDeparture').replaceChildren();
     byId('reviewCapacity').textContent = 'Checking departure capacity…';
+    Object.assign(byId('detailStatusSelect').querySelector('option[value="Confirmed"]'), { disabled: false, textContent: 'Confirmed' });
     const data = await post('booking_departures', { reference: booking.reference });
     if (departureReview !== view || activeBookingRef !== booking.reference) return;
     if (data.error) {
@@ -389,8 +390,12 @@ async function loadReviewCapacity(booking) {
     }
     Object.assign(view, data);
     const select = byId('reviewDeparture');
-    if (!view.linked && view.departures.length && booking.status !== 'Confirmed' && !byId('detailStatusSelect').disabled) {
-        select.add(new Option('Choose a departure', ''));
+    // With no departure that fits, the Director can confirm onto a new one copied from the package's latest departure.
+    const offerNew = view.template && !view.departures.some(d => d.slots >= booking.guests);
+    if (!view.linked && (view.departures.length || offerNew) && booking.status !== 'Confirmed' && !byId('detailStatusSelect').disabled) {
+        select.add(offerNew
+            ? new Option(`New departure on ${formatDisplayDate(booking.travel_date)} · ${Math.max(view.template.capacity, booking.guests)} seats`, 'new', true, true)
+            : new Option('Choose a departure', ''));
         for (const departure of view.departures) {
             const option = new Option(`${departure.code} · ${departure.slots} seats left`, departure.id);
             option.disabled = departure.slots < booking.guests;
@@ -404,25 +409,43 @@ async function loadReviewCapacity(booking) {
 function renderReviewCapacity() {
     const { booking, linked, departures, expired } = departureReview;
     const departure = linked ? departures[0] : departures.find(d => d.id === byId('reviewDeparture').value);
+    const creating = !linked && byId('reviewDeparture').value === 'new';
     let message, canAdd = false;
-    if (departure) {
+    if (creating) {
+        message = `No ${booking.package} departure fits on ${formatDisplayDate(booking.travel_date)}. Confirming adds one with the details of `
+            + `${departureReview.template.code}; you can change it later in Departure inventory.`;
+    } else if (departure) {
         message = `${departure.slots} of ${departure.capacity} seats available`;
         message += booking.status === 'Confirmed'
-            ? ` · ${booking.guests} reserved for this booking.` : ` · ${booking.guests} needed.`;
+            ? ` · ${seatCount(booking.guests)} reserved for this booking.` : ` · ${seatCount(booking.guests)} needed.`;
     } else if (booking.status === 'Confirmed' && !linked) {
         message = 'This booking was confirmed without a scheduled departure.';
     } else if (departures.some(d => d.slots >= booking.guests)) {
         message = byId('detailStatusSelect').disabled
-            ? `${booking.guests} seats needed. A matching departure has enough seats.`
-            : `${booking.guests} seats needed. Select a departure to confirm.`;
+            ? `${seatCount(booking.guests)} needed. A matching departure has enough seats.`
+            : `${seatCount(booking.guests)} needed. Select a departure to confirm.`;
+    } else if (expired) {
+        message = 'This travel date has passed, so no departure can be scheduled for it.';
     } else {
-        message = expired ? 'This travel date has passed, so no departure can be scheduled for it.'
-            : 'No scheduled departure has enough seats for this package and travel date.';
-        canAdd = !expired && currentUser.role === 'admin';
+        // Confirming needs a departure on this exact date with enough seats.
+        canAdd = currentUser.role === 'admin';
+        message = (departures.length
+            ? `${booking.package} departures on ${formatDisplayDate(booking.travel_date)} have too few seats left: ${seatCount(booking.guests)} needed.`
+            : `No ${booking.package} departure is scheduled on ${formatDisplayDate(booking.travel_date)}.`)
+            + (canAdd ? ' To confirm this booking,' : ' Ask the Director to add one before confirming.');
     }
+    // Confirmed waits until the booking has a departure with enough seats.
+    const status = byId('detailStatusSelect'), confirm = status.querySelector('option[value="Confirmed"]');
+    confirm.disabled = booking.status !== 'Confirmed' && !linked && !creating && !(departure?.slots >= booking.guests);
+    confirm.textContent = confirm.disabled ? 'Confirmed (needs a departure)' : 'Confirmed';
+    if (confirm.disabled && confirm.selected) status.value = booking.status;
     const note = byId('reviewCapacity');
     note.textContent = message;
     if (canAdd) note.append(' ', addDepartureLink(booking, departureReview.package_id));
+}
+
+function seatCount(count) {
+    return `${count} seat${count === 1 ? '' : 's'}`;
 }
 
 // Director shortcut: the Add departure form prefilled with this booking's package, date and rate.
@@ -431,7 +454,7 @@ function addDepartureLink(booking, packageId) {
     link.className = 'action-link';
     link.href = 'index.php?' + new URLSearchParams({ view: 'departures', new: 1, package_id: packageId,
         start_date: booking.travel_date, price: booking.rate.toFixed(2) }) + '#departure-editor';
-    link.textContent = 'Add a departure for this date';
+    link.textContent = 'add a departure for this date.';
     return link;
 }
 
@@ -687,7 +710,7 @@ function openBookingDetail(ref, origin = 'staffQueueView') {
         : '';
     byId('detailGuests').textContent = `${b.guests} ${b.guests === 1 ? 'guest' : 'guests'}`;
     byId('detailRate').textContent = `PHP ${Number(b.rate).toLocaleString()} per person`;
-    byId('detailTotal').textContent = `PHP ${(b.rate * b.guests).toLocaleString()}`;
+    byId('detailTotal').textContent = `PHP ${b.total.toLocaleString()}`;
     byId('detailRequests').textContent = b.requests || 'None';
     byId('detailDeparture').hidden = !b.departure_code;
     byId('detailDepartureCode').textContent = b.departure_code || '';
@@ -783,12 +806,12 @@ function renderAdminCalendar() {
     const monthPrefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
     const monthBookings = confirmed.filter(b => b.travel_date.startsWith(monthPrefix));
 
-    const monthlyAmount = monthBookings.reduce((sum, b) => sum + (b.rate * b.guests), 0);
+    const monthlyAmount = bookingsTotal(monthBookings);
     byId('adminMonthlyTotal').textContent = `PHP ${monthlyAmount.toLocaleString()}`;
     byId('adminMonthlyCount').textContent = `${monthBookings.length} confirmed in ${month}`;
 
     const dayBookings = confirmed.filter(b => b.travel_date === selectedDateStr);
-    const dailyAmount = dayBookings.reduce((sum, b) => sum + (b.rate * b.guests), 0);
+    const dailyAmount = bookingsTotal(dayBookings);
     byId('selectedDayLabel').textContent = formatDisplayDate(selectedDateStr);
     byId('adminDailyTotal').textContent = `PHP ${dailyAmount.toLocaleString()}`;
     byId('adminDailyCount').textContent = `${dayBookings.length} confirmed on this day`;
@@ -806,7 +829,7 @@ function renderAdminCalendar() {
         const day = Number(booking.travel_date.slice(-2));
         return day >= periodStart && day <= periodEnd;
     });
-    const periodTotal = periodBookings.reduce((sum, booking) => sum + booking.rate * booking.guests, 0);
+    const periodTotal = bookingsTotal(periodBookings);
     byId('selectedWeekLabel').textContent = `Days ${periodStart}–${periodEnd}`;
     byId('adminWeeklyTotal').textContent = `PHP ${periodTotal.toLocaleString()}`;
     byId('adminWeeklyCount').textContent = `${periodBookings.length} confirmed in this period`;
@@ -820,7 +843,7 @@ function renderAdminCalendar() {
     for (let d = 1; d <= daysInMonth; d++) {
         const dateStr = `${monthPrefix}-${String(d).padStart(2, '0')}`;
         const items = monthBookings.filter(b => b.travel_date === dateStr);
-        const dayTotal = items.reduce((sum, b) => sum + (b.rate * b.guests), 0);
+        const dayTotal = bookingsTotal(items);
 
         const cell = document.createElement('button');
         cell.type = 'button';
@@ -970,6 +993,11 @@ function queueCell(row, value, note, strong = false) {
 function daysUntil(isoDate) {
     const now = new Date();
     return Math.round((Date.parse(isoDate) - Date.parse(calendarDate(now.getFullYear(), now.getMonth(), now.getDate()))) / 864e5);
+}
+
+// Invoice totals with add-ons, for the dashboard figures.
+function bookingsTotal(bookings) {
+    return bookings.reduce((sum, booking) => sum + booking.total, 0);
 }
 
 function formatDisplayDate(isoDate) {

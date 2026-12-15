@@ -409,7 +409,11 @@
         email.value = account.email || "";
         form.elements.traveler.readOnly = email.readOnly = true; // billed to the signed-in account
         submitError.textContent = "";
+        phoneCode.value = account.phoneCode || "+63";
         mobile.refresh();
+        // The profile's mobile number; the input event formats it like typing does.
+        phone.value = account.phone || "";
+        if (phone.value) phone.dispatchEvent(new Event("input", { bubbles: true }));
         updateDateMinimum();
         if (departure) date.value = departure.departureDate;
         selectPackage(trigger.dataset.inquiryPackage);

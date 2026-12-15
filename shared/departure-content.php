@@ -4,6 +4,9 @@ if (!isset($staffView, $filters, $departures)) {
     exit;
 }
 $operations = $staffView && !empty($canViewOperations);
+// The editor opens inside the results: under the departure being edited, or at the top for a new one.
+$editingId = $canManage && $edit !== null ? (string) ($edit['id'] ?? $edit['departure_id'] ?? '') : null;
+$editInList = $editingId !== null && in_array($editingId, array_map('strval', array_column($departures, 'departure_id')), true);
 ?>
     <?php if ($staffView): ?>
         <div class="section-header">
@@ -15,9 +18,6 @@ $operations = $staffView && !empty($canViewOperations);
         </div>
     <?php endif; ?>
     <?php if ($notice !== ''): ?><p class="departure-notice" role="<?= http_response_code() >= 400 ? 'alert' : 'status' ?>"><?= departureEsc($notice) ?></p><?php endif; ?>
-    <?php if ($canManage && $edit !== null): ?>
-        <?php require __DIR__ . '/departure-editor.php'; ?>
-    <?php endif; ?>
     <?php if (!empty($reservation)): ?>
         <p><button class="departure-button" type="button" data-inquiry-package="<?= departureEsc(strtolower($reservation['nation_name'])) ?>"
             data-departure-id="<?= departureEsc($reservation['departure_id']) ?>" data-departure-code="<?= departureEsc($reservation['tour_code']) ?>"
@@ -68,6 +68,7 @@ $operations = $staffView && !empty($canViewOperations);
     <?php endif; ?>
     <section class="departure-panel departure-results" aria-labelledby="departure-results">
         <h2 id="departure-results"><?= count($departures) ?> departure<?= count($departures) === 1 ? '' : 's' ?></h2>
+        <?php if ($editingId !== null && !$editInList) require __DIR__ . '/departure-editor.php'; ?>
         <?php if (!$departures): ?>
             <p class="departure-empty"><?= $options ? 'No departures match these filters.' : ($staffView ? 'No departures to show yet.' : 'No upcoming departures are published yet.') ?></p>
         <?php else: ?>
@@ -116,6 +117,9 @@ $operations = $staffView && !empty($canViewOperations);
                                 <?php endif; ?>
                             </td>
                         </tr>
+                        <?php if ($editInList && $editingId === (string) $row['departure_id']): ?>
+                            <tr role="row" class="departure-edit-row"><td role="cell" colspan="<?= $operations ? 9 : 7 ?>"><?php require __DIR__ . '/departure-editor.php'; ?></td></tr>
+                        <?php endif; ?>
                     <?php endforeach; ?>
                     </tbody>
                 </table>

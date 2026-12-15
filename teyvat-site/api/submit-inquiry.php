@@ -140,6 +140,9 @@ try {
     $orderId = $pdo->lastInsertId();
     $invoice = invoiceNumber($orderId);
     departureQuery($pdo, 'UPDATE order_details SET invoice_no = ? WHERE order_id = ?', [$invoice, $orderId]);
+    // The lead traveler is passenger 1; their other details are added in My Bookings.
+    [$lead, $leadErrors] = passengerInput(['full_name' => $customer['full_name']]);
+    if (!$leadErrors) storePassengers($pdo, $orderId, putPassenger([], $lead));
     if (trim($phone) !== '') {
         // Only fills in a missing number; changing it needs Account Settings and an email code.
         departureQuery($pdo, 'UPDATE customer_data SET customer_cell = ? WHERE customer_id = ? AND customer_cell IS NULL',

@@ -32,7 +32,7 @@ $posted = $noticeIsError && ($_POST['action'] ?? '') === 'update' ? array_filter
 
 <form class="departure-panel departure-filters" method="get" action="passengers.php">
     <label class="departure-search">Search <input type="search" name="q" maxlength="80" value="<?= departureEsc($filters['q']) ?>" placeholder="Passenger, invoice, customer, ID no. or tour code"></label>
-    <label>Booking reference <input name="booking" inputmode="numeric" value="<?= departureEsc($filters['booking']) ?>"></label>
+    <label>Booking reference <input name="booking" inputmode="numeric" value="<?= departureEsc($filters['booking']) ?>" placeholder="Booking number, e.g. 26"></label>
     <div class="departure-form-actions">
         <label><input type="checkbox" name="upcoming" value="1" <?= $filters['upcoming'] ? 'checked' : '' ?>> Upcoming trips only</label>
         <button class="departure-button" type="submit">Search</button>
@@ -43,7 +43,8 @@ $posted = $noticeIsError && ($_POST['action'] ?? '') === 'update' ? array_filter
 <section class="departure-panel departure-results" aria-labelledby="passenger-results">
     <h2 id="passenger-results"><?= count($passengers) ?> passenger<?= count($passengers) === 1 ? '' : 's' ?></h2>
     <?php if (!$passengers): ?>
-        <p class="departure-empty">No passenger records match these filters.</p>
+        <p class="departure-empty"><?= array_filter($filters) ? 'No passenger records match these filters.'
+            : 'No passengers yet. Travelers add them from My Bookings, under View invoice &amp; passengers.' ?></p>
     <?php else: ?>
     <div class="departure-table-scroll" role="region" aria-label="Passenger results" tabindex="0">
         <table>

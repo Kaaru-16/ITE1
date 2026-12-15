@@ -302,13 +302,13 @@ html:has(body.workspace-mode) { scroll-padding-top: 96px; }
 #staffQueueView col:nth-child(7) { width: 12.5%; }
 #staffQueueView col:nth-child(8) { width: 9.63%; }
 #staffQueueView .data-table th { height: 40px; font-size: 14px; white-space: nowrap; }
-:is(#staffQueueView, #paymentFollowUps) .data-table thead th, #packageInventoryView thead th {
+:is(#staffQueueView, #paymentFollowUps) .data-table thead th, :is(#packageInventoryView, #departureInventoryView) thead th {
     position: sticky;
     top: 0;
     z-index: 1;
     background: #253344;
 }
-[data-theme="light"] :is(:is(#staffQueueView, #paymentFollowUps) .data-table, #packageInventoryView) thead th { background: #e0e8f2; }
+[data-theme="light"] :is(:is(#staffQueueView, #paymentFollowUps) .data-table, #packageInventoryView, #departureInventoryView) thead th { background: #e0e8f2; }
 #staffQueueView .data-table td { height: 57px; }
 #staffQueueView .data-table :is(td, th) { padding: 6px 10px 6px 0; border-color: var(--workspace-divider); overflow-wrap: anywhere; }
 #staffQueueView .data-table :is(td, th):first-child { padding-left: 24px; }
@@ -476,7 +476,10 @@ html:has(body.workspace-mode) { scroll-padding-top: 96px; }
 
 @media (max-width: 960px) {
     #staffQueueView .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    #bookingDetailView .detail-grid { grid-template-columns: minmax(0, 1fr); }
+    #bookingDetailView .detail-grid { grid-template-columns: minmax(0, 1fr); gap: calc(16 * var(--detail-unit)); }
+    /* One column: Staff review comes first, then the trip details and payments. */
+    #bookingDetailView :is(.detail-left, .detail-right) { display: contents; }
+    #bookingReview { order: -1; }
 }
 
 @media (max-width: 700px) {

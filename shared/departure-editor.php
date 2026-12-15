@@ -4,8 +4,8 @@ if (empty($canManage) || !isset($edit)) {
     exit;
 }
 ?>
-<section class="departure-panel departure-editor" aria-labelledby="departure-editor">
-    <h2 id="departure-editor"><?= empty($edit['id'] ?? $edit['departure_id'] ?? null) ? 'Add departure' : 'Edit departure' ?></h2>
+<section class="departure-editor" aria-labelledby="departure-editor">
+    <h3 id="departure-editor"><?= empty($edit['id'] ?? $edit['departure_id'] ?? null) ? 'Add departure' : 'Edit departure' ?></h3>
     <form method="post" action="departures.php">
         <input type="hidden" name="csrf" value="<?= departureEsc($_SESSION['csrf']) ?>">
         <input type="hidden" name="id" value="<?= departureEsc($edit['id'] ?? $edit['departure_id'] ?? '') ?>">
@@ -46,7 +46,6 @@ if (empty($canManage) || !isset($edit)) {
             <a class="departure-quiet" href="departures.php">Cancel</a>
         </div>
     </form>
-    <?php $editingId = $edit['id'] ?? $edit['departure_id'] ?? ''; ?>
     <?php if ($editingId !== ''): ?>
         <form method="post" action="departures.php" class="departure-delete" data-confirm="Delete this departure? This cannot be undone.">
             <input type="hidden" name="csrf" value="<?= departureEsc($_SESSION['csrf']) ?>">

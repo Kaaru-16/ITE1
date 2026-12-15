@@ -60,4 +60,29 @@
         max-block-size: max(15rem, calc(100dvh - 34rem));
         overflow: auto;
     }
+    /* Departures fill the window below the top bar and the results take the height left,
+       so it fits however the filters wrap. The open editor keeps normal page scrolling. */
+    .app-workspace:has(#departureInventoryView:not(.hidden)):not(:has(#departureInventoryView .departure-editor)) {
+        display: flex;
+        flex-direction: column;
+        height: calc(100dvh - 82px);
+    }
+    #departureInventoryView:not(:has(.departure-editor)) {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+    }
+    #departureInventoryView:not(:has(.departure-editor)) .departure-results {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 15rem;
+        margin-bottom: 0;
+    }
+    #departureInventoryView:not(:has(.departure-editor)) .departure-table-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+    }
 }

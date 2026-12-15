@@ -51,6 +51,10 @@
 .departure-results thead { background: var(--control); font-size: .9rem; }
 .departure-results tbody tr:nth-child(even) { background: #202f42; }
 .departure-results small { display: block; color: var(--muted); }
+/* The departure editor opens inside the results: on top for a new one, under its row when editing. */
+.departure-results > .departure-editor { border-bottom: 1px solid var(--line); padding-bottom: 1rem; margin-bottom: 1rem; }
+.departure-editor > h3 { margin: 0 0 .75rem; }
+.departure-results tbody tr.departure-edit-row { background: none; }
 .departure-results td a:not([class]) { color: #a9d1ff; overflow-wrap: anywhere; }
 .departure-seats { display: inline-block; min-width: max-content; background: #24473d; color: #d3f8e9; border-radius: 999px; padding: .17rem .55rem; }
 .departure-seats[data-available=no] { background: #503525; color: #ffe1c7; }

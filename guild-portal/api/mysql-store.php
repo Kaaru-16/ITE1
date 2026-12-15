@@ -40,11 +40,11 @@ function liveBookings(PDO $db, array $actor): array
 {
     [$scope, $params] = liveBookingScope($actor);
     $isAdmin = $actor['role'] === 'admin';
-    $paymentColumns = $isAdmin ? ', o.payment_due_date, o.payment_total, o.payment_preference,
+    $paymentColumns = $isAdmin ? ', o.payment_due_date, o.payment_preference,
         o.preferred_payment_method, COALESCE(pay.paid, 0.00) AS amount_paid' : '';
     $paymentJoin = $isAdmin ? ' LEFT JOIN (SELECT order_id, SUM(amount) AS paid FROM order_payments GROUP BY order_id) pay
                                  ON pay.order_id = o.order_id' : '';
-    $sql = 'SELECT o.order_id, o.travel_date, o.pax_number, o.order_status, o.order_req,
+    $sql = 'SELECT o.order_id, o.travel_date, o.pax_number, o.order_status, o.order_req, o.payment_total,
                    o.assigned_user_id, o.invoice_no, c.customer_name, c.customer_email, c.customer_cell,
                    p.package_name, COALESCE(o.departure_rate, p.package_price) AS package_price,
                    o.departure_downpayment, d.tour_code, d.end_date, n.nation_name, u.display_name AS assignee' . $paymentColumns . '
@@ -70,6 +70,8 @@ function liveBookings(PDO $db, array $actor): array
             'return_date' => $row['end_date'] ?? bookingReturnDate($row['travel_date'], $row['nation_name']),
             'guests' => (int) $row['pax_number'],
             'rate' => (float) $row['package_price'],
+            // The invoice total with add-ons; older bookings without one use rate x travelers.
+            'total' => (float) ($row['payment_total'] ?? $row['package_price'] * $row['pax_number']),
             'departure_code' => $row['tour_code'],
             'downpayment' => $row['tour_code'] === null ? null : (float) $row['departure_downpayment'],
             'requests' => $row['order_req'],
@@ -109,7 +111,45 @@ function bookingDepartureChoices(PDO $db, array $actor, array $input): never
             'slots' => (int) $row['slots'],
         ];
     }
-    reply(['linked' => $booking['departure_id'] !== null, 'departures' => $choices, 'package_id' => (string) $booking['package_id']]);
+    $template = $booking['departure_id'] === null && $actor['role'] === 'admin' ? departureTemplate($db, (string) $booking['package_id']) : false;
+    reply(['linked' => $booking['departure_id'] !== null, 'departures' => $choices, 'package_id' => (string) $booking['package_id'],
+        'template' => $template ? ['code' => $template['tour_code'], 'capacity' => (int) $template['capacity']] : null]);
+}
+
+// The package's latest departure; a new date copies its details.
+function departureTemplate(PDO $db, string $packageId): array|false
+{
+    return liveQuery($db, 'SELECT d.*, n.nation_name FROM departures d JOIN packages p ON p.package_id = d.package_id
+        JOIN nations n ON n.nation_id = p.nation_id WHERE d.package_id = ? ORDER BY d.start_date DESC, d.departure_id DESC LIMIT 1',
+        [$packageId])->fetch();
+}
+
+// Director's one-click confirm: a published departure on the booking's date, copied from the template,
+// priced at the booking's tour rate. Runs inside the caller's transaction; returns the new id.
+function createBookingDeparture(PDO $db, array $booking, string $orderId): string
+{
+    $template = departureTemplate($db, (string) $booking['package_id']);
+    $end = $template ? bookingReturnDate($booking['travel_date'], $template['nation_name']) : null;
+    if (!$template || $end === null) {
+        $db->rollBack();
+        reply(['error' => 'Add a departure for this package first; the next ones copy its details.'], 422);
+    }
+    $rate = $booking['departure_rate']
+        ?? liveQuery($db, 'SELECT package_price FROM packages WHERE package_id = ?', [$booking['package_id']])->fetchColumn();
+    $share = static fn(string $amount): string => (float) $template['price'] > 0
+        ? number_format(min((float) $rate, (float) $rate * (float) $amount / (float) $template['price']), 2, '.', '') : '0.00';
+    // Same code style as the template (MON-20261225); a letter is added if that code is taken.
+    $code = strtok($template['tour_code'], '-') . '-' . str_replace('-', '', $booking['travel_date']);
+    foreach (['', ...range('B', 'Z')] as $suffix) {
+        if (!liveQuery($db, 'SELECT 1 FROM departures WHERE tour_code = ?', [$code . $suffix])->fetchColumn()) break;
+    }
+    liveQuery($db, 'INSERT INTO departures (package_id, tour_code, itinerary, departure_city, destination_city, category, carrier,
+            operations_note, start_date, end_date, price, downpayment, commission, capacity, handler_id, published)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)', [$template['package_id'], $code . $suffix, $template['itinerary'],
+        $template['departure_city'], $template['destination_city'], $template['category'], $template['carrier'],
+        "Added when confirming booking $orderId.", $booking['travel_date'], $end, $rate, $share($template['downpayment']),
+        $share($template['commission']), max((int) $template['capacity'], (int) $booking['pax_number']), $template['handler_id']]);
+    return (string) $db->lastInsertId();
 }
 
 function saveLiveStaff(PDO $db, array $input, bool $signup): never
@@ -242,7 +282,8 @@ function updateLiveBooking(PDO $db, array $actor, array $input): never
         }
         $newDeparture = null;
         if ($status === 'Confirmed' && $booking['order_status'] !== 'Confirmed') {
-            $departureId = $booking['departure_id'] ?? departureId(field($input, 'departure_id'));
+            $departureId = $booking['departure_id'] ?? ($isAdmin && field($input, 'departure_id') === 'new'
+                ? createBookingDeparture($db, $booking, $reference) : departureId(field($input, 'departure_id')));
             if ($departureId === null) {
                 $db->rollBack();
                 reply(['error' => 'Choose a scheduled departure before confirming this booking.'], 422);
