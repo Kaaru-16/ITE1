@@ -1,0 +1,88 @@
+.departure-workspace {
+    --surface: var(--bg-card);
+    --control: var(--workspace-input);
+    --line: var(--workspace-outline);
+    --text: var(--text-primary);
+    --muted: var(--text-secondary);
+    --departure-accent: var(--auth-link);
+    --departure-color-scheme: dark;
+    line-height: 1.5;
+}
+
+[data-theme="light"] .departure-workspace {
+    --departure-accent: var(--text-primary);
+    --departure-color-scheme: light;
+}
+
+.departure-workspace .page-title { margin: 0; font-family: var(--heading-font); }
+.departure-workspace h2 { font: 700 1.25rem/1.25 var(--heading-font); }
+
+.departure-workspace .departure-panel {
+    padding: clamp(12px, 1.5vw, 22px);
+    border-radius: 20px;
+}
+
+.departure-workspace :is(input:not([type=checkbox]), select) {
+    min-height: 46px;
+    color-scheme: var(--departure-color-scheme);
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: .9375rem;
+}
+
+.departure-workspace .departure-button {
+    background: var(--action-bg);
+    color: var(--action-ink);
+    font-family: inherit;
+}
+.departure-workspace .departure-button:hover { background: var(--action-hover); }
+.departure-workspace :is(.departure-quiet, .departure-nations a) {
+    background: var(--neutral-pill);
+    border-color: var(--neutral-border);
+    color: var(--neutral-ink);
+    font-family: inherit;
+}
+.departure-workspace .departure-nations a[aria-current] {
+    color: var(--departure-accent);
+    border-color: var(--departure-accent);
+}
+
+.departure-workspace .departure-results th,
+.departure-workspace .departure-results td { border-color: var(--workspace-divider); }
+.departure-workspace .departure-results thead { background: var(--table-heading); }
+.departure-workspace .departure-results tbody tr:nth-child(even) { background: var(--row-alt); }
+.departure-workspace .departure-results .action-link { overflow-wrap: anywhere; }
+.departure-workspace .departure-notice { background: var(--bg-card); }
+
+/* Packages fit the window; only the table scrolls. Phones keep the card list. */
+@media (min-width: 60.0625rem) {
+    #packageInventoryView .departure-table-scroll {
+        max-block-size: max(15rem, calc(100dvh - 34rem));
+        overflow: auto;
+    }
+    /* Departures fill the window below the top bar and the results take the height left,
+       so it fits however the filters wrap. The open editor keeps normal page scrolling. */
+    .app-workspace:has(#departureInventoryView:not(.hidden)):not(:has(#departureInventoryView .departure-editor)) {
+        display: flex;
+        flex-direction: column;
+        height: calc(100dvh - 82px);
+    }
+    #departureInventoryView:not(:has(.departure-editor)) {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 0;
+    }
+    #departureInventoryView:not(:has(.departure-editor)) .departure-results {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-height: 15rem;
+        margin-bottom: 0;
+    }
+    #departureInventoryView:not(:has(.departure-editor)) .departure-table-scroll {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+    }
+}

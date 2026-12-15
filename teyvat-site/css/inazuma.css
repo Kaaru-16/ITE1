@@ -1,0 +1,29 @@
+:root {
+    --world-height: 119.6354vw;
+    --scene-color: #43256c;
+    --hero-tint: #3a0085ba;
+    --hero-flip: scaleX(-1);
+    --scenery-tint: #3a008566;
+    --scenery-width: 163.79%;
+    --scenery-height: auto;
+    --scenery-left: -31.87%;
+    --scenery-top: 41.247vw;
+    --title-top: 9.4792vw;
+    --title-line: 1.07905;
+    --description-width: 39.1146vw;
+    --stops-width: 48.4375vw;
+    --caption-size: 1.6667vw;
+    --panel-height: 31.5104vw;
+    --panel-padding: 2.2vw;
+    --list-gap: 1.5vw;
+    --list-line: 1.52;
+    --stops-panel: url("../image/stop.svg#wide");
+    --crop-width: 100%;
+    --crop-height: 100%;
+    --crop-left: 0;
+    --crop-top: 0;
+}
+/* CSS fades also work when opening the HTML directly. */
+.scene-art { mask: linear-gradient(#000 62%, transparent) -1.6667vw -5.0521vw / 107.1875vw 60.3125vw no-repeat; }
+.destination-scene::before { mask: linear-gradient(#000 62%, transparent) 0 -2.03125vw / 100vw 60.3125vw no-repeat; }
+.journey-photo img { object-fit: cover; }

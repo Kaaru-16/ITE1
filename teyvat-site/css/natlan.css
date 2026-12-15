@@ -1,0 +1,66 @@
+/* Natlan artwork and page-specific design tokens. */
+:root {
+    --title-top: 9.4792vw;
+    --title-line: 1.07905;
+    --description-width: 40.6vw;
+    --stops-width: 47vw;
+    --caption-size: 1.6667vw;
+    --panel-height: auto;
+    --panel-padding: 1.875vw;
+    --list-gap: 1.1vw;
+    --list-line: 1.15;
+    --price-panel: url("../image/price.svg#thin");
+}
+
+/* Keep the Natlan artwork behind the page content. */
+.natlan-world {
+    min-height: 0;
+    background: linear-gradient(#220f0d, #170d0d);
+}
+
+.natlan-world::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background:
+        linear-gradient(rgba(71, 23, 15, .38), rgba(71, 23, 15, .38)),
+        url("../image/Natlan.webp") center / cover no-repeat;
+    filter: blur(4.4px);
+}
+
+/* Natlan artwork fade. */
+.natlan-page .scene-art {
+    mask-image: linear-gradient(#000 60%, transparent 100%);
+}
+
+.natlan-page .destination-scene::before {
+    background: linear-gradient(
+        90deg,
+        rgba(77, 24, 18, .8) 5.7%,
+        rgba(102, 51, 26, .44) 42%,
+        transparent 98.8%
+    );
+    mask-image: linear-gradient(#000 55%, transparent);
+}
+
+.natlan-page .scene-copy h1 { color: #fff2d9; }
+
+/* Warm Natlan button colors. */
+.natlan-page .booking-button {
+    border-color: rgba(255, 230, 158, .9);
+    background: linear-gradient(110deg, rgba(255, 233, 171, .68), rgba(236, 138, 94, .45));
+}
+
+.natlan-page .booking-button:hover,
+.natlan-page .booking-button:focus-visible {
+    background: rgba(255, 225, 168, .8);
+}
+
+/* Natlan gallery images use their source framing. */
+.natlan-page .journey-places figure {
+    --crop-width: 100%;
+    --crop-height: 100%;
+    --crop-left: 0;
+    --crop-top: 0;
+}
