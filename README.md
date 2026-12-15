@@ -24,9 +24,8 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
 
 1. Clone the repo into the XAMPP web folder so it is served at `http://localhost/ITelect/ITE1/`:
 
-   ```powershell
-   git clone https://github.com/Kaaru-16/ITE1.git C:\xampp\htdocs\ITelect\ITE1
-   ```
+  In Terminal:
+      git clone https://github.com/Kaaru-16/ITE1.git 
 
 2. Put the database settings in `database/config/db.php`. The file returns an array with `host`, `port`, `database`, `username`, `password`, and `ca`, the path to the CA certificate for TLS (`database/config/ca.pem`).
 
@@ -36,8 +35,8 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
 
 ## Using it
 
-- Website: <http://localhost/ITelect/ITE1/teyvat-site/company.html>
-- Guild Portal: <http://localhost/ITelect/ITE1/guild-portal/>
+- Website: <http://localhost/ITE1/teyvat-site/company.html>
+- Guild Portal: <http://localhost/ITE1/guild-portal/>
 
 To point the app at another database or mail account, for example a local copy for testing, set `TEYVAT_DB_CONFIG` or `TEYVAT_MAIL_CONFIG` to another config file.
 
@@ -56,7 +55,3 @@ To send a test email to the account in `mail.php`:
 ```powershell
 C:\xampp\php\php.exe tests\mail-check.php
 ```
-
-## License
-
-Apache License 2.0. See [LICENSE](LICENSE).
