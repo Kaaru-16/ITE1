@@ -86,10 +86,17 @@ function liveBookings(PDO $db, array $actor): array
     return $bookings;
 }
 
+// The booking's invoice allows this departure price: its tour rate per traveler, or for older bookings the total.
+function invoiceMatchesPrice(array $booking, string $price): bool
+{
+    if ($booking['departure_rate'] !== null) return paymentCents($booking['departure_rate']) === paymentCents($price);
+    return $booking['payment_total'] === null || paymentCents($booking['payment_total']) === paymentCents($price) * (int) $booking['pax_number'];
+}
+
 function bookingDepartureChoices(PDO $db, array $actor, array $input): never
 {
     [$scope, $params] = liveBookingScope($actor);
-    $booking = liveQuery($db, 'SELECT o.departure_id, o.package_id, o.travel_date
+    $booking = liveQuery($db, 'SELECT o.departure_id, o.package_id, o.travel_date, o.pax_number, o.payment_total, o.departure_rate
         FROM order_details o WHERE o.order_id = ? AND ' . $scope,
         [departureId(field($input, 'reference')), ...$params])->fetch();
     if (!$booking) reply(['error' => 'Booking unavailable.'], 404);
@@ -102,8 +109,13 @@ function bookingDepartureChoices(PDO $db, array $actor, array $input): never
         ? ['from' => $date, 'to' => $date, 'package' => $booking['package_id']]
         : ['id' => $booking['departure_id']];
     $choices = [];
+    $otherPrice = 0; // departures left out because the invoice has another price
     foreach (departureRows($db, $filters, true) as $row) {
         if ($booking['departure_id'] === null && !$row['published']) continue;
+        if ($booking['departure_id'] === null && !invoiceMatchesPrice($booking, $row['price'])) {
+            $otherPrice++;
+            continue;
+        }
         $choices[] = [
             'id' => (string) $row['departure_id'],
             'code' => $row['tour_code'],
@@ -112,7 +124,8 @@ function bookingDepartureChoices(PDO $db, array $actor, array $input): never
         ];
     }
     $template = $booking['departure_id'] === null && $actor['role'] === 'admin' ? departureTemplate($db, (string) $booking['package_id']) : false;
-    reply(['linked' => $booking['departure_id'] !== null, 'departures' => $choices, 'package_id' => (string) $booking['package_id'],
+    reply(['linked' => $booking['departure_id'] !== null, 'departures' => $choices, 'other_price' => $otherPrice,
+        'package_id' => (string) $booking['package_id'],
         'template' => $template ? ['code' => $template['tour_code'], 'capacity' => (int) $template['capacity']] : null]);
 }
 
@@ -301,10 +314,7 @@ function updateLiveBooking(PDO $db, array $actor, array $input): never
                 reply(['error' => 'This departure no longer has enough seats to confirm this group.'], 409);
             }
             if ($booking['departure_id'] === null) {
-                // Tour rate per traveler from the invoice; older bookings only have the total.
-                if ($booking['departure_rate'] !== null ? paymentCents($booking['departure_rate']) !== paymentCents($departure['price'])
-                    : $booking['payment_total'] !== null
-                        && paymentCents($booking['payment_total']) !== paymentCents($departure['price']) * (int) $booking['pax_number']) {
+                if (!invoiceMatchesPrice($booking, $departure['price'])) {
                     $db->rollBack();
                     reply(['error' => 'Choose a departure whose price matches the booking invoice.'], 409);
                 }

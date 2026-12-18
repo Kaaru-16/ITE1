@@ -407,7 +407,7 @@ async function loadReviewCapacity(booking) {
 }
 
 function renderReviewCapacity() {
-    const { booking, linked, departures, expired } = departureReview;
+    const { booking, linked, departures, expired, other_price: otherPrice } = departureReview;
     const departure = linked ? departures[0] : departures.find(d => d.id === byId('reviewDeparture').value);
     const creating = !linked && byId('reviewDeparture').value === 'new';
     let message, canAdd = false;
@@ -429,9 +429,12 @@ function renderReviewCapacity() {
     } else {
         // Confirming needs a departure on this exact date with enough seats.
         canAdd = currentUser.role === 'admin';
+        // Departures priced differently from the invoice are not offered (the server would refuse them).
         message = (departures.length
             ? `${booking.package} departures on ${formatDisplayDate(booking.travel_date)} have too few seats left: ${seatCount(booking.guests)} needed.`
-            : `No ${booking.package} departure is scheduled on ${formatDisplayDate(booking.travel_date)}.`)
+            : otherPrice
+                ? `${booking.package} departures on ${formatDisplayDate(booking.travel_date)} have a different price from this booking's invoice.`
+                : `No ${booking.package} departure is scheduled on ${formatDisplayDate(booking.travel_date)}.`)
             + (canAdd ? ' To confirm this booking,' : ' Ask the Director to add one before confirming.');
     }
     // Confirmed waits until the booking has a departure with enough seats.
