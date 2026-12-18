@@ -33,7 +33,7 @@ pageStart('Sign in', chrome: false);
             <?php if ($error !== ''): ?><p class="inquiry-field-error wide" role="alert"><?= e($error) ?></p><?php endif; ?>
         </div>
         <div class="inquiry-actions"><button class="inquiry-primary" type="submit">Sign in</button></div>
-        <p class="inquiry-muted">New traveler? <a href="register.php">Create an account</a></p>
+        <p class="inquiry-muted"><a href="forgot.php">Forgot password?</a> · New traveler? <a href="register.php">Create an account</a></p>
     </form>
 </section>
 <?php pageEnd();
