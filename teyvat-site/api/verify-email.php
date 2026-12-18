@@ -1,6 +1,7 @@
 <?php
 // Email codes: "send" emails a 6-digit code, "confirm" checks it. POST JSON with X-CSRF-Token.
-// Signed out it verifies a sign-up email; signed in (Account Settings) it confirms a mobile number change, sent to the account's email.
+// Signed out it verifies a sign-up email, or with "purpose": "reset" the email of an account resetting its password;
+// signed in (Account Settings) it confirms a mobile number change, sent to the account's email.
 require_once dirname(__DIR__) . '/includes/customer.php';
 
 header('Content-Type: application/json; charset=UTF-8');
@@ -24,11 +25,13 @@ $input = json_decode(file_get_contents('php://input'), true);
 $email = is_string($input['email'] ?? null) ? strtolower(trim($input['email'])) : '';
 $customer = currentCustomer();
 if ($customer) $email = $customer['email'];
+$purpose = $customer ? 'phone' : (($input['purpose'] ?? '') === 'reset' ? 'reset' : 'signup');
 
 try {
     if (($input['action'] ?? '') === 'send') {
-        if (!$customer && ($error = signUpEmailError($email))) verifyReply(422, $error);
-        $logged = sendEmailCode($email, (bool) $customer) === 'logged';
+        $check = ['signup' => 'signUpEmailError', 'reset' => 'resetEmailError'][$purpose] ?? null;
+        if ($check && ($error = $check($email))) verifyReply(422, $error);
+        $logged = sendEmailCode($email, $purpose) === 'logged';
         verifyReply(200, $logged
             ? 'Email sending is not set up yet, so the code was written to mail-log.txt (see database/config).'
             : "We sent a 6-digit code to $email. It expires in " . EMAIL_CODE_MINUTES . ' minutes.', ['logged' => $logged]);

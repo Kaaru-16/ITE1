@@ -85,13 +85,22 @@ function signUpEmailError(string $email): ?string
     return $taken ? 'An account already uses that email. Sign in instead.' : null;
 }
 
+// Why a password reset can't use an email, or null.
+function resetEmailError(string $email): ?string
+{
+    if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) return 'Enter a valid email address.';
+    $account = departureQuery(db(), 'SELECT 1 FROM customer_data WHERE customer_email = ? AND password_hash IS NOT NULL', [$email])->fetchColumn();
+    return $account ? null : 'No traveler account uses that email.';
+}
+
 const EMAIL_CODE_MINUTES = 10;
 const EMAIL_CODE_TRIES = 5; // wrong codes allowed before a new one is needed
 
 // Email codes are kept (hashed) in the session, not in a table.
 // shortcut: the resend wait is per session.
-// Emails a 6-digit code for sign-up, or ($forPhone) to confirm a mobile number change; returns 'sent' or 'logged'.
-function sendEmailCode(string $email, bool $forPhone = false): string
+// Emails a 6-digit code for 'signup', 'phone' (a mobile number change) or 'reset' (a forgotten password);
+// returns 'sent' or 'logged'.
+function sendEmailCode(string $email, string $purpose = 'signup'): string
 {
     $previous = $_SESSION['email_code'] ?? null;
     if ($previous && $previous['email'] === $email && time() - $previous['sent'] < 60) {
@@ -99,9 +108,11 @@ function sendEmailCode(string $email, bool $forPhone = false): string
     }
     $code = (string) random_int(100000, 999999);
     $minutes = EMAIL_CODE_MINUTES;
-    [$heading, $use, $where] = $forPhone
-        ? ['Confirm your new mobile number', 'Use this code to confirm the mobile number change on your traveler account.', 'Account Settings']
-        : ['Verify your email', 'Use this code to finish creating your traveler account.', 'the sign-up page'];
+    [$heading, $use, $where] = [
+        'signup' => ['Verify your email', 'Use this code to finish creating your traveler account.', 'the sign-up page'],
+        'phone' => ['Confirm your new mobile number', 'Use this code to confirm the mobile number change on your traveler account.', 'Account Settings'],
+        'reset' => ['Reset your password', 'Use this code to set a new password for your traveler account.', 'the password reset page'],
+    ][$purpose];
     $result = sendMail($email, 'Your Teyvat Travel verification code', "Your verification code is $code.\n\n"
         . "Enter it in $where within $minutes minutes. If you did not ask for it, you can ignore this email.\n\nTeyvat Travel Services",
         mailLayout($heading, <<<HTML

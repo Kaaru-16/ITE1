@@ -203,11 +203,14 @@
     --workspace-placeholder: #33485e;
 }
 
-/* The header stays on top, see-through, while the page scrolls under it. */
+/* The header stays on top. It paints the same fixed backdrop as the page,
+   so it still looks see-through but scrolled content never shows under it. */
 #topNav {
     position: sticky;
     top: 0;
     z-index: 11;
+    background: linear-gradient(var(--overlay-tint), var(--overlay-tint)),
+        url("../../shared/image/mondstadt-background.webp") center / cover fixed;
     min-height: 82px;
     padding: 12px var(--workspace-gutter);
     gap: 12px;
@@ -326,9 +329,10 @@ html:has(body.workspace-mode) { scroll-padding-top: 96px; }
     line-height: 20px;
 }
 
-/* The detail frame is 1440 px wide. Scale the layout and type together on wide screens. */
+/* The detail frame is 1440 px wide. Scale the layout and type together on wide screens,
+   but never past what the window height fits (the page is about 790 units tall). */
 .figma-workspace:has(#bookingDetailView:not(.hidden)) {
-    --detail-unit: clamp(1px, 0.069444444vw, 1.5px);
+    --detail-unit: clamp(1px, min(0.069444444vw, (100svh - 24px) / 790), 1.5px);
     --detail-label: #c8d3e0;
     --detail-value: #f3f6fa;
     --detail-control-border: #535657;

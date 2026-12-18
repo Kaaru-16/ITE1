@@ -64,7 +64,7 @@ export function bindFragmentView(view, page, route, label) {
             workspace.hash = url.hash;
             history.replaceState(null, '', workspace);
         }
-        const anchor = url.hash && document.getElementById(decodeURIComponent(url.hash.slice(1)));
+        const anchor = url.hash ? document.getElementById(decodeURIComponent(url.hash.slice(1))) : null;
         focus(view.contains(anchor) ? anchor : view.querySelector('.departure-notice, .departure-results h2'));
     }
 
@@ -81,7 +81,8 @@ export function bindFragmentView(view, page, route, label) {
         event.preventDefault();
         const form = event.target;
         if (form.dataset.confirm && !window.confirm(form.dataset.confirm)) return;
-        const url = new URL(form.action);
+        // getAttribute: a field named "action" (delete forms) would hide form.action.
+        const url = new URL(form.getAttribute('action'), location.href);
         const body = new FormData(form);
         if (form.method === 'get') {
             url.search = new URLSearchParams(body);

@@ -250,9 +250,7 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
                             </div>
                         </div>
                     </div>
-                </div>
-                <div class="detail-right">
-                    <!-- Staff review first, beside the trip details (on top on narrow screens), so it is in view without scrolling. -->
+                    <!-- Staff review under the trip details and payments beside them, so the page fits one screen. -->
                     <div id="bookingReview" class="panel-card">
                         <h3 class="card-heading">Staff review</h3>
                         <p id="reviewCapacity" class="field-label" role="status"></p>
@@ -277,6 +275,8 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
                         </div>
                         <div id="saveToast" class="save-toast hidden" role="status"></div>
                     </div>
+                </div>
+                <div class="detail-right">
                     <?php require __DIR__ . '/includes/booking-payments.php'; ?>
                 </div>
             </div>

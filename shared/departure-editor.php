@@ -44,15 +44,17 @@ if (empty($canManage) || !isset($edit)) {
             <label><input type="checkbox" name="published" value="1" <?= !empty($edit['published']) ? 'checked' : '' ?>> Publish to the public catalog</label>
             <button class="departure-button" type="submit">Save departure</button>
             <a class="departure-quiet" href="departures.php">Cancel</a>
+            <?php if ($editingId !== ''): ?>
+                <button class="departure-quiet danger" type="submit" form="departure-delete">Delete departure</button>
+            <?php endif; ?>
         </div>
     </form>
     <?php if ($editingId !== ''): ?>
-        <form method="post" action="departures.php" class="departure-delete" data-confirm="Delete this departure? This cannot be undone.">
+        <form id="departure-delete" method="post" action="departures.php" hidden
+            data-confirm="Delete this departure? This cannot be undone. A departure with bookings cannot be deleted; unpublish it instead.">
             <input type="hidden" name="csrf" value="<?= departureEsc($_SESSION['csrf']) ?>">
             <input type="hidden" name="action" value="delete">
             <input type="hidden" name="id" value="<?= departureEsc($editingId) ?>">
-            <button class="departure-quiet danger" type="submit">Delete departure</button>
-            <small>Departures with bookings cannot be deleted; unpublish them instead.</small>
         </form>
     <?php endif; ?>
 </section>
