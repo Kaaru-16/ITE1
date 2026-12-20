@@ -31,9 +31,11 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
    git clone https://github.com/Kaaru-16/ITE1.git
    ```
 
-2. Start Apache and MySQL in the XAMPP Control Panel.
+2. Start Apache in the XAMPP Control Panel, and MySQL too if you use your own database (step 4).
 
-3. Create the database. `schema.sql` creates the `teyvat_travel` database and its 7 tables, and `seed.sql` adds the nations, packages, and departures. In phpMyAdmin (<http://localhost/phpmyadmin>), import `database/schema.sql` and then `database/seed.sql`. Or:
+3. Save the database password. `database/config/db.php` connects to the team's shared database (Aiven MySQL, with its CA certificate in `database/config/ca.pem`), but the password is not in the repo because GitHub blocks pushes that contain it. Ask the team for it and save it in `database/config/db-password.txt`, which git ignores. Without it, pages show "The database password is missing on this computer."
+
+4. Or use your own XAMPP database instead. `schema.sql` creates the `teyvat_travel` database and its 7 tables, and `seed.sql` adds the nations, packages, and departures. In phpMyAdmin (<http://localhost/phpmyadmin>), import `database/schema.sql` and then `database/seed.sql`. Or:
 
    In Terminal:
 
@@ -43,7 +45,7 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
    cmd /c "C:\xampp\mysql\bin\mysql.exe -u root < database\seed.sql"
    ```
 
-4. Put the database settings in `database/config/db.php`. The file returns an array with `host`, `port`, `database`, `username`, `password`, and `ca`, the path to the CA certificate for TLS. For the XAMPP database:
+   Then change `database/config/db.php` to the XAMPP settings, and don't commit that change. The file returns an array with `host`, `port`, `database`, `username`, `password`, and `ca`, the path to the CA certificate for TLS (`null` for XAMPP):
 
    ```php
    <?php
@@ -56,8 +58,6 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
        'ca' => null,
    ];
    ```
-
-   For a cloud MySQL server such as Aiven, use its host, port and user, and set `ca` to the CA certificate (`database/config/ca.pem`). The password stays off GitHub, which blocks pushes that contain it: the project's `db.php` reads it from `database/config/db-password.txt`, which git ignores. Ask the team for the password and save it there.
 
 5. Put the mail settings in `database/config/mail.php`: `host`, `port`, `username`, `password` (a Gmail App Password), and `from_name`. With an empty password, emails are written to `database/config/mail-log.txt` instead of being sent, including the sign-up verification codes.
 
@@ -73,9 +73,11 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
 | Director | Guild Portal | `kirk.anbasdelasma@teyvat.example` | `password126->?$%%%` |
 | Staff | Guild Portal | `staff@teyvat.example` | `08fd3a5a5eb0f573d4d4e8ad` |
 
-The Director sees the KPI overview and manages packages, departures, passengers, and staff. The staff account can review every booking but not manage the catalog. These accounts are on the team's shared database; `seed.sql` adds no accounts.
+The Director sees the KPI overview and manages packages, departures, passengers, and staff. The staff account can view and update the bookings assigned to it, but not manage the catalog. It is deactivated on the shared database: the Director can turn it back on with **Restore access** in Staff Management. These accounts are on the team's shared database; `seed.sql` adds no accounts.
 
-Travelers make their own account on the website with **Create an account**, which emails a 6-digit code. **Forgot password?** on the sign-in page resets the password the same way.
+The shared database also has demo data: staff Katheryne (view and update assigned bookings) and Cyrus (view all bookings only), a pending staff request from Noelle, 4 travelers, 5 bookings, and 6 payments. Ask the team for the demo accounts' password.
+
+New staff ask for access with **Request a staff account** on the Guild Portal sign-in page, and the Director approves or rejects the request in Staff Management. Travelers make their own account on the website with **Create an account**, which emails a 6-digit code. **Forgot password?** on the sign-in page resets the password the same way.
 
 To point the app at another database or mail account, for example a local copy for testing, set `TEYVAT_DB_CONFIG` or `TEYVAT_MAIL_CONFIG` to another config file.
 
