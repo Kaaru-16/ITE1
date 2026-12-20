@@ -57,7 +57,7 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
    ];
    ```
 
-   For a cloud MySQL server such as Aiven, use its host, port, user and password, and set `ca` to the CA certificate (`database/config/ca.pem`).
+   For a cloud MySQL server such as Aiven, use its host, port and user, and set `ca` to the CA certificate (`database/config/ca.pem`). The password stays off GitHub, which blocks pushes that contain it: the project's `db.php` reads it from `database/config/db-password.txt`, which git ignores. Ask the team for the password and save it there.
 
 5. Put the mail settings in `database/config/mail.php`: `host`, `port`, `username`, `password` (a Gmail App Password), and `from_name`. With an empty password, emails are written to `database/config/mail-log.txt` instead of being sent, including the sign-up verification codes.
 

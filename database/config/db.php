@@ -1,9 +1,10 @@
 <?php
+// The password is not on GitHub: save it in db-password.txt next to this file (ask the team for it).
 return [
-    'host' => 'mysql-37967df0-jonhcarl46-12e6.e.aivencloud.com',
-    'port' => 27230,
+    'host' => 'mysql-1aa7ee8c-teyvatteyvattravelservices-7afb.d.aivencloud.com',
+    'port' => 17699,
     'database' => 'teyvat_travel',
     'username' => 'avnadmin',
-    'password' => 'AVNS_IoY_6gBP1QgpqRj2uXb',
+    'password' => trim((string) @file_get_contents(__DIR__ . '/db-password.txt')),
     'ca' => __DIR__ . '/ca.pem',
 ];
