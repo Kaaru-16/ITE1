@@ -86,6 +86,31 @@ figure { margin: 0; }
     font-size: 1.6667vw;
     background: var(--price-panel) center / 100% 100% no-repeat;
 }
+/* Until js/inquiry.js puts in the current price from the database, the panel shows three dots in the price's colour
+   instead of the price written in the HTML. */
+.price-value[data-package-price] { position: relative; }
+.price-value[data-package-price]:not([data-price-ready]) { -webkit-text-fill-color: transparent; text-shadow: none; }
+.price-value[data-package-price]:not([data-price-ready])::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: .26em;
+    height: .26em;
+    margin: -.13em 0 0 -.13em;
+    border-radius: 50%;
+    background: color-mix(in srgb, currentColor 45%, transparent);
+    box-shadow: -.62em 0 color-mix(in srgb, currentColor 45%, transparent), .62em 0 color-mix(in srgb, currentColor 45%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .price-value[data-package-price]:not([data-price-ready])::after { animation: price-dots 1.2s ease-in-out infinite; }
+}
+/* The bright dot moves left to right. */
+@keyframes price-dots {
+    0%, 100% { background: color-mix(in srgb, currentColor 35%, transparent); box-shadow: -.62em 0 currentColor, .62em 0 color-mix(in srgb, currentColor 35%, transparent); }
+    33% { background: currentColor; box-shadow: -.62em 0 color-mix(in srgb, currentColor 35%, transparent), .62em 0 color-mix(in srgb, currentColor 35%, transparent); }
+    66% { background: color-mix(in srgb, currentColor 35%, transparent); box-shadow: -.62em 0 color-mix(in srgb, currentColor 35%, transparent), .62em 0 currentColor; }
+}
 .scene-pricing small { display: block; margin-top: .52vw; text-align: center; font-size: .8333vw; }
 /* Space below the per-person price note. */
 .scene-stops { position: absolute; top: 41.8229vw; left: 6.8229%; padding-top: clamp(12px, 1vw, 20px); }
