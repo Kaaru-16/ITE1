@@ -1,5 +1,5 @@
 <?php
-// The password is not on GitHub: save it in db-password.txt next to this file (ask the team for it).
+// The password is in db-password.txt next to this file.
 return [
     'host' => 'mysql-1aa7ee8c-teyvatteyvattravelservices-7afb.d.aivencloud.com',
     'port' => 17699,
