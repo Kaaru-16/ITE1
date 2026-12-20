@@ -50,15 +50,16 @@ function bookingNotice(array $booking, string $event, string $link): array
         . "\n\nView your booking: $link\n\nTeyvat Travel Services";
     $h = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
     $table = implode('', array_map(static fn(string $label, string $value): string =>
-        '<tr><td style="padding:6px 0;color:#5b6676;">' . $h($label) . '</td><td style="padding:6px 0;text-align:right;font-weight:700;">'
+        '<tr><td class="mail-label" style="padding:6px 0;color:#5b6676;">' . $h($label) . '</td><td style="padding:6px 0;text-align:right;font-weight:700;">'
         . $h($value) . '</td></tr>', array_keys($rows), $rows));
+    $box = MAIL_BOX;
     $html = mailLayout($heading, <<<HTML
         <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">Hello {$h($booking['customer_name'])},</p>
         <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">{$h($intro)}</p>
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 22px;padding:10px 16px;border:1px solid #e6c873;
-            border-radius:12px;background:#fbf5e3;font:14px/1.4 Arial,Helvetica,sans-serif;color:#16233a;">$table</table>
-        <p style="margin:0;text-align:center;"><a href="{$h($link)}" style="display:inline-block;padding:12px 24px;border-radius:999px;
-            background:#ffd054;color:#0a131d;font-weight:700;text-decoration:none;">View your booking</a></p>
+        <table role="presentation" class="mail-box" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;padding:10px 16px;$box
+            font:14px/1.4 Arial,Helvetica,sans-serif;">$table</table>
+        <p style="margin:0;text-align:center;"><a href="{$h($link)}" style="display:inline-block;padding:12px 26px;border-radius:999px;
+            background:#ffd054;border:1px solid #e6b93a;color:#0a131d;font-weight:700;text-decoration:none;">View your booking</a></p>
         HTML);
     return [$subject, $text, $html];
 }

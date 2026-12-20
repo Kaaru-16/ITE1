@@ -113,14 +113,15 @@ function sendEmailCode(string $email, string $purpose = 'signup'): string
         'phone' => ['Confirm your new mobile number', 'Use this code to confirm the mobile number change on your traveler account.', 'Account Settings'],
         'reset' => ['Reset your password', 'Use this code to set a new password for your traveler account.', 'the password reset page'],
     ][$purpose];
+    $box = MAIL_BOX;
     $result = sendMail($email, 'Your Teyvat Travel verification code', "Your verification code is $code.\n\n"
         . "Enter it in $where within $minutes minutes. If you did not ask for it, you can ignore this email.\n\nTeyvat Travel Services",
         mailLayout($heading, <<<HTML
             <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">$use</p>
-            <div style="margin:0 0 20px;padding:18px;border:1px solid #e6c873;border-radius:12px;background:#fbf5e3;text-align:center;
-                font:700 34px/1 'Courier New',Courier,monospace;letter-spacing:10px;color:#16233a;">$code</div>
+            <div class="mail-box" style="margin:0 0 20px;padding:18px;{$box}text-align:center;
+                font:700 34px/1 'Courier New',Courier,monospace;letter-spacing:10px;">$code</div>
             <p style="margin:0 0 10px;font-size:14px;line-height:1.6;">Enter it in $where within <strong>$minutes minutes</strong>.</p>
-            <p style="margin:0;font-size:13px;line-height:1.6;color:#7a8594;">If you did not ask for this code, you can ignore this email.</p>
+            <p class="mail-label" style="margin:0;font-size:13px;line-height:1.6;color:#7a8594;">If you did not ask for this code, you can ignore this email.</p>
             HTML));
     $_SESSION['email_code'] = ['email' => $email, 'hash' => hash('sha256', $code), 'sent' => time(), 'tries' => 0];
     unset($_SESSION['verified_email']);
@@ -194,6 +195,7 @@ function sendDeletionNotice(array $customer, string $when): void
 {
     $days = ACCOUNT_DELETION_DAYS;
     $name = e($customer['full_name']);
+    $box = MAIL_BOX;
     try {
         sendMail($customer['email'], 'Your Teyvat Travel account will be deleted', "Hello {$customer['full_name']},\n\n"
             . "Your account, bookings and payment records will be deleted on $when.\n\n"
@@ -202,8 +204,8 @@ function sendDeletionNotice(array $customer, string $when): void
                 <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">Hello $name,</p>
                 <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">You asked us to delete your traveler account. Your account,
                     bookings and payment records will be deleted in $days days, on:</p>
-                <div style="margin:0 0 20px;padding:16px;border:1px solid #e6c873;border-radius:12px;background:#fbf5e3;text-align:center;
-                    font:700 18px/1.4 Arial,Helvetica,sans-serif;color:#16233a;">$when</div>
+                <div class="mail-box" style="margin:0 0 20px;padding:16px;{$box}text-align:center;
+                    font:700 18px/1.4 Arial,Helvetica,sans-serif;">$when</div>
                 <p style="margin:0;font-size:14px;line-height:1.6;">Changed your mind? Sign in and choose <strong>Keep my account</strong>
                     in Account Settings before then.</p>
                 HTML));
