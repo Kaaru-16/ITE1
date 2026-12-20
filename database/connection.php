@@ -7,7 +7,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
 // TEYVAT_DB_CONFIG points tests at another database (such as the local copy).
 $configPath = getenv("TEYVAT_DB_CONFIG") ?: __DIR__ . "/config/db.php";
 
-// The settings ship with the project (database/config), so a copy runs as is.
+// The settings ship with the project (database/config); only the password file is added on each computer.
 if (!is_readable($configPath)) {
     throw new RuntimeException("The database settings file $configPath is missing on this computer.");
 }
@@ -44,6 +44,10 @@ try {
         $options
     );
 } catch (PDOException $error) {
+    // 1045 with no password: config/db-password.txt is missing on this computer.
+    if ($config["password"] === "" && str_contains($error->getMessage(), "[1045]")) {
+        throw new RuntimeException("The database password is missing on this computer. Save it in database/config/db-password.txt.", 0, $error);
+    }
     // 2002: no answer from the server, so this network or the Aiven IP allowlist blocks it.
     if (!str_contains($error->getMessage(), "[2002]")) throw $error;
     throw new RuntimeException("This computer cannot reach the database server on port {$config['port']}. Its network or firewall blocks that port, or the database's allowed IP list does not include this computer.", 0, $error);

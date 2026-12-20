@@ -1,3 +1,4 @@
 .env
 .vscode/
 config/super_sercet.php
+database/config/db-password.txt
