@@ -18,7 +18,8 @@
 .departure-workspace h2 { font: 700 1.25rem/1.25 var(--heading-font); }
 
 .departure-workspace .departure-panel {
-    padding: clamp(12px, 1.5vw, 22px);
+    --panel-pad: clamp(12px, 1.5vw, 22px);
+    padding: var(--panel-pad);
     border-radius: 20px;
 }
 
@@ -42,6 +43,14 @@
     color: var(--neutral-ink);
     font-family: inherit;
 }
+/* Delete sits at the end of the editor's action row, in the portal's reject colors. */
+.departure-workspace .departure-quiet.danger {
+    margin-left: auto;
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.4);
+}
+[data-theme="light"] .departure-workspace .departure-quiet.danger { color: #811d31; }
 .departure-workspace .departure-nations a[aria-current] {
     color: var(--departure-accent);
     border-color: var(--departure-accent);
@@ -61,28 +70,32 @@
         overflow: auto;
     }
     /* Departures fill the window below the top bar and the results take the height left,
-       so it fits however the filters wrap. The open editor keeps normal page scrolling. */
-    .app-workspace:has(#departureInventoryView:not(.hidden)):not(:has(#departureInventoryView .departure-editor)) {
+       so it fits however the filters wrap. */
+    .app-workspace:has(#departureInventoryView:not(.hidden)):not(:has(#departureInventoryView .departure-edit-row)) {
         display: flex;
         flex-direction: column;
         height: calc(100dvh - 82px);
     }
-    #departureInventoryView:not(:has(.departure-editor)) {
+    #departureInventoryView:not(:has(.departure-edit-row)) {
         display: flex;
         flex: 1;
         flex-direction: column;
         min-height: 0;
     }
-    #departureInventoryView:not(:has(.departure-editor)) .departure-results {
+    #departureInventoryView:not(:has(.departure-edit-row)) .departure-results {
         display: flex;
         flex: 1;
         flex-direction: column;
         min-height: 15rem;
         margin-bottom: 0;
     }
-    #departureInventoryView:not(:has(.departure-editor)) .departure-table-scroll {
+    #departureInventoryView:not(:has(.departure-edit-row)) .departure-table-scroll {
         flex: 1;
         min-height: 0;
         overflow: auto;
     }
+    /* With the add form open, the form and table scroll together inside the card. */
+    #departureInventoryView .departure-results:has(> .departure-editor) { overflow: auto; }
+    #departureInventoryView .departure-results:has(> .departure-editor) .departure-table-scroll { flex: none; overflow: visible; }
+    #departureInventoryView .departure-results:has(> .departure-editor) thead th { top: calc(-1 * var(--panel-pad)); }
 }

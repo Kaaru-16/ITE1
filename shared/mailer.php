@@ -14,25 +14,42 @@ function mailConfigPath(): string
     return getenv('TEYVAT_MAIL_CONFIG') ?: dirname(__DIR__) . '/database/config/mail.php';
 }
 
-// Branded HTML layout for emails; $body is trusted HTML.
+// Branded HTML layout for emails; $body is trusted HTML (style its parts with the mail-* classes below).
+// Mail apps in dark mode recolor emails: each band rounds its own corners and the footer shares the card color,
+// so nothing shows as a mismatched block. Apps that read the dark style block use the site's night colors instead.
 function mailLayout(string $heading, string $body): string
 {
     $heading = htmlspecialchars($heading, ENT_QUOTES, 'UTF-8');
     return <<<HTML
     <!DOCTYPE html>
-    <html lang="en"><body style="margin:0;padding:0;background:#eef1f5;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f5;padding:32px 12px;">
-    <tr><td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#1d2735;">
-            <tr><td style="background:#152139;padding:26px 32px;text-align:center;">
+    <html lang="en"><head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">
+    <style>
+        @media (prefers-color-scheme: dark) {
+            .mail-page { background: #0b1220 !important; }
+            .mail-card { background: #152139 !important; color: #e6ebf2 !important; }
+            .mail-heading { color: #ffe3a0 !important; }
+            .mail-box { background: #1d2b45 !important; border-color: #33435f !important; color: #e6ebf2 !important; }
+            .mail-label { color: #a9b4c4 !important; }
+            .mail-footer { border-color: #2a3954 !important; color: #8d99aa !important; }
+        }
+    </style>
+    </head><body class="mail-page" style="margin:0;padding:0;background:#eef1f5;">
+    <table role="presentation" class="mail-page" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f5;">
+    <tr><td align="center" style="padding:32px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;font-family:Arial,Helvetica,sans-serif;">
+            <tr><td style="background:#152139;border-radius:16px 16px 0 0;padding:24px 32px;text-align:center;">
                 <img src="cid:teyvat-logo" width="180" height="121" alt="Teyvat Travel Services" style="display:block;margin:0 auto;border:0;">
             </td></tr>
-            <tr><td style="padding:32px;">
-                <h1 style="margin:0 0 14px;font:700 22px/1.3 Georgia,'Times New Roman',serif;color:#16233a;">$heading</h1>
+            <tr><td class="mail-card" style="background:#ffffff;color:#1d2735;padding:32px 32px 24px;">
+                <h1 class="mail-heading" style="margin:0 0 14px;font:700 22px/1.3 Georgia,'Times New Roman',serif;color:#16233a;">$heading</h1>
                 $body
             </td></tr>
-            <tr><td style="padding:18px 32px;background:#f6f8fb;font-size:12px;line-height:1.5;color:#7a8594;text-align:center;">
-                Teyvat Travel Services &middot; This is an automated message, please do not reply.
+            <tr><td class="mail-card" style="background:#ffffff;border-radius:0 0 16px 16px;padding:0 32px 20px;">
+                <p class="mail-footer" style="margin:0;padding-top:16px;border-top:1px solid #e3e8ef;font-size:12px;line-height:1.5;color:#7a8594;text-align:center;">
+                    Teyvat Travel Services &middot; This is an automated message, please do not reply.
+                </p>
             </td></tr>
         </table>
     </td></tr>
@@ -41,7 +58,10 @@ function mailLayout(string $heading, string $body): string
     HTML;
 }
 
-// Site logo for the email header (flattened on the header's navy #152139, sent inside the email as cid:teyvat-logo).
+// Inline style of a highlighted box in an email body (add class="mail-box" for the dark colors).
+const MAIL_BOX = 'border:1px solid #dfe4ec;border-left:4px solid #e6b93a;border-radius:12px;background:#f5f7fa;color:#16233a;';
+
+// Site logo for the email header (transparent, so it sits on the header color in light or dark mode; sent inside the email as cid:teyvat-logo).
 const MAIL_LOGO = __DIR__ . '/image/mail-logo.png';
 
 // Content headers and CRLF body: plain text, or text and HTML as alternatives (mail apps pick the one they can show),

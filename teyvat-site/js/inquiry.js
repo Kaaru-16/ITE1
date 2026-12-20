@@ -377,6 +377,7 @@
     }
 
     // A scheduled departure keeps its own rate; the page price box keeps its text if a rate is missing.
+    // The box stays blank until then, so the price written in the HTML never flashes before the current one.
     function showRates() {
         for (const [id, pkg] of Object.entries(packages)) pkg.rate = account.rates?.[id];
         if (departure) packages[trigger.dataset.inquiryPackage].rate = Number(departure.departureRate);
@@ -386,6 +387,7 @@
         for (const element of document.querySelectorAll("[data-package-price]")) {
             const rate = packages[element.dataset.packagePrice]?.rate;
             if (Number.isFinite(rate)) element.textContent = price(rate);
+            element.dataset.priceReady = "";
         }
     }
 

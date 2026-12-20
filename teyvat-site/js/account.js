@@ -27,11 +27,11 @@
     const draft = JSON.parse(sessionStorage.getItem(draftKey) || "{}");
     const saveDraft = changes => draftForm && sessionStorage.setItem(draftKey, JSON.stringify(Object.assign(draft, changes)));
     if (draftForm) {
-        const { full_name: name, email } = draftForm.elements;
+        // Sign-up has both fields; password reset only the email.
+        const fields = ["full_name", "email"].map(name => draftForm.elements[name]).filter(Boolean);
         // Values the server sent back (after a failed submit) win over the draft.
-        if (!name.value) name.value = draft.full_name ?? "";
-        if (!email.value) email.value = draft.email ?? "";
-        draftForm.addEventListener("input", () => saveDraft({ full_name: name.value, email: email.value }));
+        fields.forEach(field => field.value ||= draft[field.name] ?? "");
+        draftForm.addEventListener("input", () => saveDraft(Object.fromEntries(fields.map(field => [field.name, field.value]))));
         // On the document, so this runs after the email check, which can still stop the submit.
         document.addEventListener("submit", event => event.target === draftForm && !event.defaultPrevented && sessionStorage.removeItem(draftKey));
     }
@@ -46,8 +46,8 @@
         input.setSelectionRange(caret, caret);
     }));
 
-    // Email codes (api/verify-email.php): sign-up verifies the email; Account Settings ([data-verify-phone])
-    // confirms a new mobile number with a code sent to the account's email.
+    // Email codes (api/verify-email.php): sign-up and password reset (data-purpose="reset") verify the email;
+    // Account Settings ([data-verify-phone]) confirms a new mobile number with a code sent to the account's email.
     const verify = document.querySelector("[data-email-verify]");
     if (verify) {
         const email = verify.querySelector("input");
@@ -103,7 +103,7 @@
         const post = body => fetch(new URL("api/verify-email.php", document.baseURI), {
             method: "POST",
             headers: { "Content-Type": "application/json", "X-CSRF-Token": form.elements.csrf.value },
-            body: JSON.stringify({ ...body, email: address() }),
+            body: JSON.stringify({ ...body, email: address(), purpose: verify.dataset.purpose }),
         }).then(response => response.json()).catch(() => ({ message: "Could not reach the server. Check your connection and try again." }));
 
         if (!email.readOnly) window.emailField.suggest(email, email.parentElement);

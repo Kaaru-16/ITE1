@@ -8,7 +8,7 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
 
 | Folder | Purpose |
 | --- | --- |
-| `teyvat-site/` | Public website: nation pages, departures, sign-up and sign-in, the booking dialog, My Bookings, and account settings. |
+| `teyvat-site/` | Public website: nation pages, departures, sign-up, sign-in and password reset, the booking dialog, My Bookings, and account settings. |
 | `guild-portal/` | Staff portal: booking queue, booking detail, payments, departure inventory, packages, passengers, and the Director's overview. |
 | `shared/` | Code both sides use: sessions, CSRF, passwords, mail, payment methods, departure views, fonts and styles. |
 | `database/` | PDO connection, invoice and departure rules, passenger checks, connection settings in `database/config/`, and the SQL files `schema.sql` and `seed.sql`. |
@@ -33,7 +33,7 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
 
 2. Start Apache and MySQL in the XAMPP Control Panel.
 
-3. Create the database. `schema.sql` creates the `teyvat_travel` database and its 7 tables, and `seed.sql` adds the nations, packages, departures, and the test accounts below. In phpMyAdmin (<http://localhost/phpmyadmin>), import `database/schema.sql` and then `database/seed.sql`. Or:
+3. Create the database. `schema.sql` creates the `teyvat_travel` database and its 7 tables, and `seed.sql` adds the nations, packages, and departures. In phpMyAdmin (<http://localhost/phpmyadmin>), import `database/schema.sql` and then `database/seed.sql`. Or:
 
    In Terminal:
 
@@ -69,10 +69,13 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
 ## Test accounts
 
 | Role | Where to sign in | Email | Password |
+| --- | --- | --- | --- |
 | Director | Guild Portal | `kirk.anbasdelasma@teyvat.example` | `password126->?$%%%` |
 | Staff | Guild Portal | `staff@teyvat.example` | `08fd3a5a5eb0f573d4d4e8ad` |
 
-The Director sees the KPI overview and manages packages, departures, passengers, and staff. The staff account can review every booking but not manage the catalog.
+The Director sees the KPI overview and manages packages, departures, passengers, and staff. The staff account can review every booking but not manage the catalog. These accounts are on the team's shared database; `seed.sql` adds no accounts.
+
+Travelers make their own account on the website with **Create an account**, which emails a 6-digit code. **Forgot password?** on the sign-in page resets the password the same way.
 
 To point the app at another database or mail account, for example a local copy for testing, set `TEYVAT_DB_CONFIG` or `TEYVAT_MAIL_CONFIG` to another config file.
 
