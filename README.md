@@ -33,7 +33,7 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
 
 2. Start Apache in the XAMPP Control Panel, and MySQL too if you use your own database (step 4).
 
-3. Save the database password. `database/config/db.php` connects to the team's shared database (Aiven MySQL, with its CA certificate in `database/config/ca.pem`), but the password is not in the repo because GitHub blocks pushes that contain it. Ask the team for it and save it in `database/config/db-password.txt`, which git ignores. Without it, pages show "The database password is missing on this computer."
+3. The app uses the team's shared database. `database/config/db.php` connects to it (Aiven MySQL, with its CA certificate in `database/config/ca.pem`) and reads the password from `database/config/db-password.txt`, which comes with the repo. If that file is missing, pages show "The database password is missing on this computer."
 
 4. Or use your own XAMPP database instead. `schema.sql` creates the `teyvat_travel` database and its 7 tables, and `seed.sql` adds the nations, packages, and departures. In phpMyAdmin (<http://localhost/phpmyadmin>), import `database/schema.sql` and then `database/seed.sql`. Or:
 

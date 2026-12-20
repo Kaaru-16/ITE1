@@ -7,7 +7,7 @@ if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
 // TEYVAT_DB_CONFIG points tests at another database (such as the local copy).
 $configPath = getenv("TEYVAT_DB_CONFIG") ?: __DIR__ . "/config/db.php";
 
-// The settings ship with the project (database/config); only the password file is added on each computer.
+// The settings, password file included, ship with the project (database/config).
 if (!is_readable($configPath)) {
     throw new RuntimeException("The database settings file $configPath is missing on this computer.");
 }
