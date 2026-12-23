@@ -9,6 +9,7 @@ $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
 $resumeWorkspace = isset($_SESSION['live_user_id'], $_SESSION['live_credential']);
 $authVisibility = $resumeWorkspace ? ' hidden' : '';
 require_once dirname(__DIR__) . '/shared/passwords.php';
+require_once dirname(__DIR__) . '/shared/profile-photo.php';
 ?>
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -437,31 +438,7 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
                         <label for="profileEmail">Work email</label>
                         <input id="profileEmail" type="email" readonly>
                     </div>
-                    <div class="form-group profile-photo-field">
-                        <label for="profilePhoto">Profile photo</label>
-                        <div class="profile-photo-row">
-                            <span id="profilePreview" class="avatar-circle" aria-hidden="true"></span>
-                            <input id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="profilePhotoHint">
-                        </div>
-                        <p id="profilePhotoHint" class="profile-photo-hint">JPEG, PNG, or WebP up to 5 MB.</p>
-                        <div class="profile-photo-actions">
-                            <button id="adjustProfilePhoto" type="button" class="hidden" aria-controls="profilePhotoEditor" aria-expanded="false">Adjust photo</button>
-                            <button id="removeProfilePhoto" type="button" class="hidden">Remove photo</button>
-                        </div>
-                        <fieldset id="profilePhotoEditor" class="profile-photo-editor hidden">
-                            <legend>Adjust photo</legend>
-                            <canvas id="profileCropPreview" width="256" height="256" role="img" aria-label="Circular profile photo preview"></canvas>
-                            <div class="profile-crop-controls">
-                                <label for="profileCropZoom">Zoom</label>
-                                <input id="profileCropZoom" type="range" min="1" max="3" step="0.05" value="1">
-                                <label for="profileCropX">Horizontal position</label>
-                                <input id="profileCropX" type="range" min="0" max="100" value="50">
-                                <label for="profileCropY">Vertical position</label>
-                                <input id="profileCropY" type="range" min="0" max="100" value="50">
-                                <button id="resetProfileCrop" type="button">Reset crop</button>
-                            </div>
-                        </fieldset>
-                    </div>
+                    <?= photoField('form-group') ?>
                     <div class="profile-actions">
                         <button type="submit" class="btn-gold-full">Save profile</button>
                     </div>
@@ -503,6 +480,7 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
     </main>
 
     <script src="../shared/js/suggest-field.js" defer></script>
+    <script src="../shared/js/photo-editor.js" defer></script>
     <script src="../shared/js/auto-hide.js" defer></script>
     <script type="module" src="js/portal.js"></script>
 </body>

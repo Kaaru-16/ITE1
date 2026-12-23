@@ -1,7 +1,7 @@
 /* Profile menu, avatar and photo editor: one look for the Guild Portal, the traveler pages and the public site menu. */
 /* Each site only places the menu (guild-portal/css/portal-layout.css, teyvat-site/css/shared.css and account.css). */
 /* The colours are the Guild Portal's; its Account Settings and the signed-in traveler pages use them too (shared/css/card.css), and so do the type-to-find lists (.suggest-field). */
-:is(.profile-menu, .profile-photo-field, .profile-grid, .traveler-page, .suggest-field) {
+:is(.profile-menu, .profile-photo-field, .photo-dialog, .profile-grid, .traveler-page, .suggest-field) {
     --profile-surface: #131b26;
     --profile-line: #ffffff17;
     --profile-text: #f3f4f6;
@@ -19,8 +19,9 @@
     --profile-action: #ffd054;
     --profile-action-hover: #ffe08a;
     --profile-action-ink: #0a131d;
+    --profile-error: #ff9c9c;
 }
-[data-theme="light"] :is(.profile-menu, .profile-photo-field, .profile-grid, .traveler-page, .suggest-field) {
+[data-theme="light"] :is(.profile-menu, .profile-photo-field, .photo-dialog, .profile-grid, .traveler-page, .suggest-field) {
     --profile-surface: #fff;
     --profile-line: #0f172a1f;
     --profile-text: #0f172a;
@@ -38,6 +39,7 @@
     --profile-action: #14243a;
     --profile-action-hover: #263f5e;
     --profile-action-ink: #f8fafd;
+    --profile-error: #b42318;
 }
 
 /* Photo or initials in a gold circle. */
@@ -115,9 +117,9 @@
 .profile-menu .theme-switch { border-color: var(--profile-line); }
 :is([data-theme="dark"] .profile-menu .moon-icon, [data-theme="light"] .profile-menu .sun-icon) { background: var(--profile-gold); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    /* A gold ring turns in around the icon. */
+    /* A gold ring turns in around the icon, and around the photo in Account Settings. */
     .sidebar-trigger { position: relative; }
-    .sidebar-trigger::after {
+    :is(.sidebar-trigger, .profile-photo-pick)::after {
         content: "";
         position: absolute;
         inset: 0;
@@ -129,81 +131,76 @@
         rotate: -180deg;
         transition: opacity 200ms ease, scale 500ms var(--ease-out), rotate 500ms var(--ease-out);
     }
-    .sidebar-trigger:is(:hover, :focus-visible)::after { opacity: 1; scale: 1; rotate: 0deg; }
+    :is(.sidebar-trigger, .profile-photo-pick):is(:hover, :focus-visible)::after { opacity: 1; scale: 1; rotate: 0deg; }
 }
 
-/* Photo editor: choose, crop to a circle, or remove (guild-portal/js/account-settings.js, teyvat-site/js/profile-photo.js). */
-.profile-photo-field > label { display: block; margin-bottom: 7px; }
-:is(.profile-photo-row, .profile-photo-hint, .profile-photo-actions, .profile-photo-editor) { font-family: "Inter Tight", Arial, sans-serif; line-height: normal; }
-.profile-photo-row { display: flex; align-items: center; gap: 10px; }
-.profile-photo-row .avatar-circle { width: 44px; height: 44px; font-size: 14px; }
-.profile-photo-field .profile-photo-row input {
-    width: 100%;
-    min-width: 0;
-    min-height: 44px;
-    padding: 6px;
+/* Profile photo: the field in Account Settings and the dialog that fits a picture into the circle (shared/js/photo-editor.js). */
+.profile-photo-row { display: flex; align-items: center; gap: 14px; }
+.profile-photo-pick { position: relative; flex: none; padding: 4px; }
+.profile-photo-pick .avatar-circle { width: 80px; height: 80px; font-size: 26px; }
+.profile-photo-pick svg {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 30px;
+    padding: 5px;
     border: 1px solid var(--profile-outline);
-    border-radius: 12px;
-    background: var(--profile-input);
-    color: var(--profile-text);
-    font: 500 14px "Inter Tight", Arial, sans-serif;
+    border-radius: 50%;
+    background: var(--profile-surface);
+    fill: none;
+    stroke: var(--profile-action);
+    stroke-width: 1.7;
+    stroke-linejoin: round;
 }
-.profile-photo-row input::file-selector-button {
-    margin-inline-end: 8px;
-    padding: 6px 8px;
-    border: 0;
-    border-radius: 5px;
+.profile-photo-pick:hover svg { background: var(--profile-action); stroke: var(--profile-action-ink); }
+.profile-photo-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.profile-photo-field:not(:has(.avatar-circle img)) :is([data-photo="adjust"], [data-photo="remove"]) { display: none; }
+.profile-photo-hint { margin: 10px 0 0; color: var(--profile-muted); font: 500 12.5px/1.4 "Inter Tight", Arial, sans-serif; }
+.profile-photo-hint.wrong { color: var(--profile-error); }
+.profile-photo-hint.unsaved { color: var(--profile-text); }
+.profile-photo-hint.unsaved::before { content: "✦ "; color: var(--profile-gold); }
+:is(.profile-photo-field, .photo-dialog) button {
+    min-height: 38px;
+    padding: 8px 12px;
+    border: 1px solid var(--profile-outline);
+    border-radius: 999px;
     background: var(--profile-pill);
     color: var(--profile-pill-ink);
-    font: inherit;
+    font: 500 13px/1.4 "Inter Tight", Arial, sans-serif;
 }
-.profile-photo-field .profile-photo-hint { margin: 8px 0 0; color: var(--profile-muted); font-size: 12.5px; font-weight: 500; }
-.profile-photo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.profile-photo-actions:not(:has(button:not(.hidden, [hidden]))) { display: none; }
-.profile-photo-field :is(.profile-photo-actions, .profile-crop-controls) button {
-    padding: 7px 13px;
-    border: 1px solid var(--profile-line);
-    border-radius: 8px;
-    background: #131b26bf;
-    color: #f3f4f6;
-    font: 500 12px "Inter Tight", Arial, sans-serif;
+:is(.profile-photo-field, .photo-dialog) button:hover { border-color: var(--profile-gold); }
+
+html:has(.photo-dialog[open]) { overflow: hidden; }
+.photo-dialog {
+    width: min(400px, calc(100% - 32px));
+    margin: auto;
+    padding: 24px;
+    border: 1px solid var(--profile-outline);
+    border-radius: 24px;
+    background: var(--profile-surface);
+    color: var(--profile-text);
+    font: 500 13px/1.4 "Inter Tight", Arial, sans-serif;
 }
-.profile-photo-field :is(.profile-photo-actions, .profile-crop-controls) button:hover { border-color: var(--profile-gold); }
-[data-theme="light"] .profile-photo-field :is(.profile-photo-actions, .profile-crop-controls) button { color: #fff; }
-.profile-photo-field .profile-photo-actions button[hidden] { display: none; }
-.profile-photo-editor {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
-    min-width: 0;
-    margin: 14px 0 0;
-    padding: 14px;
-    border: 1px solid var(--profile-divider);
-    border-radius: 12px;
+.photo-dialog::backdrop { background: #000b; }
+.photo-dialog h2 { font: 700 24px/1.3 HYWenHei, Cambria, Georgia, serif; }
+.photo-dialog p { margin: 4px 0 16px; color: var(--profile-muted); }
+/* The picture area is a square that shrinks on low screens. What lies outside the circle is dimmed. */
+.photo-stage { position: relative; overflow: hidden; width: clamp(128px, 100dvh - 262px, 100%); margin-inline: auto; border-radius: 18px; background: #0a111d; }
+.photo-stage canvas { display: block; width: 100%; height: auto; touch-action: none; }
+.photo-stage::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    background: radial-gradient(closest-side, #0000 79.5%, #ffd054 80% 81%, #0a111dbf 81.5%);
+    pointer-events: none;
 }
-.profile-photo-editor[hidden] { display: none; }
-.profile-photo-editor legend { padding-inline: 6px; color: var(--profile-text); font-size: 13px; font-weight: 500; }
-.profile-photo-editor canvas {
-    display: block;
-    width: 112px;
-    max-width: 100%;
-    height: auto;
-    margin-inline: auto;
-    border-radius: 50%;
-    box-shadow: 0 0 0 1px var(--profile-outline);
-}
-.profile-crop-controls { flex: 1 1 10rem; min-width: 0; }
-.profile-photo-field .profile-crop-controls label { display: block; margin: 0; color: var(--profile-label); font-size: 13px; font-weight: 500; }
-.profile-photo-field .profile-crop-controls input[type="range"] {
-    display: block;
-    width: 100%;
-    margin: 0 0 4px;
-    height: 24px;
-    min-height: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    accent-color: var(--profile-accent);
-}
-.profile-photo-field .profile-crop-controls button { margin-top: 6px; }
+.photo-stage:has(:focus-visible) { outline: 2px solid var(--profile-gold); outline-offset: 3px; }
+.photo-stage canvas:focus { outline: none; }
+.photo-zoom { display: flex; align-items: center; gap: 12px; margin-block: 16px; }
+.photo-zoom input { flex: 1; min-width: 0; accent-color: var(--profile-action); }
+.photo-dialog .photo-zoom button { width: 38px; padding: 0; font-size: 18px; line-height: 1; }
+.photo-dialog-actions { display: flex; gap: 8px; }
+.photo-dialog .photo-dialog-actions button { padding-inline: 18px; }
+.photo-dialog-actions :first-child { margin-inline-end: auto; }
+.photo-dialog [data-photo="use"] { border-color: transparent; background: var(--profile-action); color: var(--profile-action-ink); }
+.photo-dialog [data-photo="use"]:hover { background: var(--profile-action-hover); }

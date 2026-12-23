@@ -38,7 +38,7 @@
 /* The mouse pointer is the game's white kite with a gold gem. It lights up over everything that can be clicked. */
 :root { cursor: url("../image/pointer.svg") 2 2, auto; }
 :is(label, input[type="date"], :disabled) { cursor: inherit; }
-:is(a[href], button, select, summary, [role="option"], input:is([type="checkbox"], [type="file"], [type="range"]), label:has([type="checkbox"])):not(:disabled),
+:is(a[href], button, select, summary, [role="option"], input:is([type="checkbox"], [type="file"], [type="range"]), label:has([type="checkbox"]), .profile-photo-pick, .photo-stage):not(:disabled),
 ::file-selector-button,
 ::-webkit-calendar-picker-indicator { cursor: url("../image/pointer-hover.svg") 4 4, pointer; }
 
@@ -140,9 +140,9 @@ body { --stars: #fff6db, #ffecb3, #ffd77a, #c9f3ee, #8fe3e6; }
         animation: shine 4s ease-in-out infinite;
     }
 
-    /* A light on the edge of cards: it follows the mouse (js/motion.js), and runs around the sign-in cards. */
+    /* A light on the edge of cards: it follows the mouse (js/motion.js). It runs around the sign-in cards and the circle of the photo editor. */
     :is(.account-card, .auth-card, .departure-panel, .kpi-card, .panel-card) { position: relative; }
-    :is(.account-card, .auth-card, .departure-panel, .kpi-card, .panel-card)::after {
+    :is(.account-card, .auth-card, .departure-panel, .kpi-card, .panel-card, .photo-stage)::after {
         content: "";
         position: absolute;
         inset: 0;
@@ -154,34 +154,33 @@ body { --stars: #fff6db, #ffecb3, #ffd77a, #c9f3ee, #8fe3e6; }
         opacity: 0;
         transition: opacity 300ms ease;
     }
-    :is(.account-auth .account-card, .auth-card)::after {
+    :is(.account-auth .account-card, .auth-card, .photo-stage)::after {
         opacity: 1;
         background: conic-gradient(from var(--spin), #0000 60%, #ffd77a 90%, #fff);
         animation: spin 6s linear infinite;
     }
+    .photo-stage::after { inset: 9.5%; border-radius: 50%; }
 
     /* Dialogs and menus open softly. */
     :is(.account-page, .auth-mode, .workspace-mode) dialog[open] { animation: pop-in 400ms var(--spring); }
     :is(.account-page, .auth-mode, .workspace-mode) dialog[open]::backdrop { animation: fade 300ms ease; }
     .profile-menu.expanded > .sidebar-menu { animation: drop 280ms var(--ease-out); }
+    .profile-photo-pick img { animation: pop-in 700ms var(--spring); }
 
     /* Buttons lift on hover and press in on click. */
     :is(.inquiry-primary, .inquiry-secondary, .account-inline button, .departure-button, .departure-quiet, .departure-nations a,
-        .btn-gold-full, .btn-ghost-sm, .btn-approve, .btn-reject, .profile-photo-field button) {
+        .btn-gold-full, .btn-ghost-sm, .btn-approve, .btn-reject, .profile-photo-field button, .photo-dialog button) {
         transition: translate 200ms ease, scale 120ms ease, box-shadow 200ms ease, background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+        @media (hover: hover) {
+            &:not(:disabled):hover { translate: 0 -2px; box-shadow: 0 8px 18px #0004; }
+        }
+        &:not(:disabled):active { scale: .97; translate: none; }
     }
     @media (hover: hover) {
-        :is(.inquiry-primary, .inquiry-secondary, .account-inline button, .departure-button, .departure-quiet, .departure-nations a,
-            .btn-gold-full, .btn-ghost-sm, .btn-approve, .btn-reject, .profile-photo-field button):not(:disabled):hover {
-            translate: 0 -2px;
-            box-shadow: 0 8px 18px #0004;
-        }
         .kpi-card { transition: translate 250ms ease, box-shadow 250ms ease; }
         .kpi-card:hover { translate: 0 -3px; box-shadow: 0 12px 26px #0004; }
         :is(.account-card, .departure-panel, .kpi-card, .panel-card):hover::after { opacity: 1; }
     }
-    :is(.inquiry-primary, .inquiry-secondary, .account-inline button, .departure-button, .departure-quiet, .departure-nations a,
-        .btn-gold-full, .btn-ghost-sm, .btn-approve, .btn-reject, .profile-photo-field button):not(:disabled):active { scale: .97; translate: none; }
 }
 
 @keyframes spin { to { --spin: 1turn; } }
