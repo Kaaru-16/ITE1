@@ -11,7 +11,7 @@
         <link href="../shared/css/profile.css" rel="stylesheet"/>
         <link href="css/company-media.css" rel="stylesheet"/>
         <script src="js/account.js" defer></script>
-        <script src="js/animations.js" defer></script>
+        <script type="module" src="js/animations.js" blocking="render"></script>
     </head>
     <body class="landing-page">
         <header class="site-header">
@@ -128,10 +128,27 @@
                 <div aria-hidden="true" class="story-scenery"> <img alt="" src="image/home-img110436882.webp"/> </div>
                 <section class="guild-story" id="our-story" aria-labelledby="story-title">
                     <figure class="guild-founder">
-                        <div class="founder-art"> <img alt="Illustrated founder of Teyvat Travel Services" src="image/guild-founder.webp"/> </div>
+                        <div class="founder-art">
+                            <svg aria-hidden="true" class="founder-routes" viewBox="-112 -112 224 224">
+                                <defs><path d="M0-11Q1.4-1.4 8.8 0 1.4 1.4 0 11-1.4 1.4-8.8 0-1.4-1.4 0-11" id="route-star"/></defs>
+                                <circle pathLength="1" r="100"/>
+                                <circle class="ticks" r="93"/>
+                                <path d="M0 -100 97.5 22.3 -43.4 90.1 -78.2 -62.3 78.2 -62.3 43.4 90.1 -97.5 22.3Z" pathLength="1"/>
+                                <g class="seven-stars">
+                                    <use href="#route-star" transform="translate(0 -100)"/>
+                                    <use href="#route-star" transform="translate(78.2 -62.3)"/>
+                                    <use href="#route-star" transform="translate(97.5 22.3)"/>
+                                    <use href="#route-star" transform="translate(43.4 90.1)"/>
+                                    <use href="#route-star" transform="translate(-43.4 90.1)"/>
+                                    <use href="#route-star" transform="translate(-97.5 22.3)"/>
+                                    <use href="#route-star" transform="translate(-78.2 -62.3)"/>
+                                </g>
+                            </svg>
+                            <img alt="Illustrated founder of Teyvat Travel Services" src="image/guild-founder.webp" srcset="image/guild-founder-1144.webp 1144w, image/guild-founder.webp 2288w" sizes="(max-width: 1100px) min(90vw, 560px), 47vw"/>
+                        </div>
                         <figcaption> <img alt="" aria-hidden="true" class="founder-signature" src="image/founder-signature.png"/> <strong>Kirk Anbasdelasma</strong> <span>Teyvat Travel Services&rsquo;<br/>Director of Operations</span> </figcaption>
                     </figure>
-                    <h2 id="story-title">Our Guild and Story</h2>
+                    <h2 id="story-title"><span>Our Guild and Story</span></h2>
                     <div class="story-panel">
                         <p>Welcome to <span class="story-accent">Teyvat Travel Services</span>, your premier gateway to the unparalleled wonders of the seven nations. Teyvat Travel Services is the premier luxury travel guild. We specialize in transforming perilous continental routes into comfortable, unforgettable bespoke vacations.</p>
                     </div>

@@ -19,6 +19,7 @@ require_once dirname(__DIR__) . '/shared/passwords.php';
     <title>Teyvat Travel Services — Guild Portal</title>
     <link rel="icon" href="../teyvat-site/image/site-icon.png" type="image/png">
 <?php require __DIR__ . '/includes/portal-styles.php'; ?>
+    <script type="module" src="../shared/js/motion.js" blocking="render"></script>
 </head>
 <body class="<?= $resumeWorkspace ? 'workspace-mode' : 'auth-mode' ?>">
 

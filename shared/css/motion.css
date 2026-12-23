@@ -1,36 +1,112 @@
-/* Shared motion: easings and keyframes for every site, plus the traveler account and Guild Portal animations. */
-/* All movement stays off for reduced-motion users; content always ends visible. */
+/* Shared motion: easings, the sand sweep between pages, the loader, and the traveler account and Guild Portal animations. */
+/* All movement stays off for reduced-motion users and on paper; content always ends visible. */
+@property --sand { syntax: "<length>"; inherits: true; initial-value: 0px; }
 :root {
-    --ease-out: cubic-bezier(.2, .7, .2, 1);
+    --ease-out: cubic-bezier(.2, .8, .2, 1);
     --spring: linear(0, .5 18%, 1.06 40%, .98 60%, 1.01 80%, 1);
+    --sweep: 1600ms;
+    --arrive: 0ms;
+    /* The element of each nation. */
+    --anemo: #7ff0d0;
+    --geo: #ffcf5c;
+    --electro: #c9a0ff;
+    --dendro: #b5df5a;
+    --hydro: #5cc8ff;
+    --pyro: #ff8a5c;
+    --cryo: #bdf1ff;
 }
+/* Staff change views often, so theirs is quicker. */
+:root:has(> .workspace-mode) { --sweep: 1000ms; }
+/* After a sweep, entrances wait until the sand has passed. */
+:root.swept { --arrive: calc(var(--sweep) * .35); }
 
 /* Pop-up messages fading out (shared/js/auto-hide.js). */
 .popup-hiding { opacity: 0; transition: opacity 400ms; }
 
-@media (prefers-reduced-motion: no-preference) {
-    /* Page heading. */
-    .section-header :is(.page-title, .page-subtitle) { animation: rise 700ms var(--ease-out) backwards; }
-    .section-header .page-subtitle { animation-delay: 120ms; }
+/* Flying stars (js/stars.js) lie above everything and let clicks through. Gold and aqua like the logo; a nation page uses its element. */
+body { --stars: #fff6db, #ffecb3, #ffd77a, #c9f3ee, #8fe3e6; }
+.stars { position: fixed; inset: 0; width: 100vw; height: 100vh; margin: 0; padding: 0; border: 0; background: none; pointer-events: none; }
+@media print { .stars { display: none; } }
+
+/* First page of a visit (js/motion.js): "Now loading" and seven stars that pulse in turn. */
+.page-loader {
+    position: fixed;
+    z-index: 100;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 20px;
+    background: #0a131d url("../image/golden-dust.webp");
+    color: #ffeeab;
+    font: 700 clamp(16px, 1.5vw, 26px)/1 HYWenHei, Cambria, Georgia, serif;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+}
+.page-loader span { display: flex; gap: 12px; }
+.page-loader i {
+    width: 18px;
+    height: 23px;
+    background: currentColor;
+    clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+    animation: loader-star 480ms ease-in-out calc(sibling-index() * 120ms) infinite alternate both;
+}
+/* One star for each nation: Mondstadt, Liyue, Inazuma, Sumeru, Fontaine, Natlan, Snezhnaya. */
+.seven-stars > :nth-child(1) { color: var(--anemo); }
+.seven-stars > :nth-child(2) { color: var(--geo); }
+.seven-stars > :nth-child(3) { color: var(--electro); }
+.seven-stars > :nth-child(4) { color: var(--dendro); }
+.seven-stars > :nth-child(5) { color: var(--hydro); }
+.seven-stars > :nth-child(6) { color: var(--pyro); }
+.seven-stars > :nth-child(7) { color: var(--cryo); }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+    /* Sand sweep: js/motion.js captures the leaving view as page-out. It breaks into golden sand with an aqua trail
+       and falling stars, like the logo. The edge falls from top to bottom and uncovers the new view. */
+    @view-transition { navigation: auto; }
+    :root.page-out { view-transition-name: page-out; }
+    ::view-transition { pointer-events: none; }
+    ::view-transition-new(root) { animation: none; }
+    /* A page that reloads itself has no page-out: its old view fades away over the new one. */
+    ::view-transition-old(root) { z-index: 1; animation: fade 250ms ease reverse both; }
+    ::view-transition-group(page-out) { z-index: 1; animation: sand-fall var(--sweep) linear both; }
+    ::view-transition-image-pair(page-out) { background: url("../image/star-sand.webp") repeat-x 0 var(--sand); }
+    ::view-transition-old(page-out) { animation: none; }
+    :root.sand-ready::view-transition-old(page-out) {
+        mask: url("../image/star-sand-mask.webp") repeat-x 0 var(--sand), linear-gradient(#000 0 0) no-repeat 0 calc(var(--sand) + 558px);
+    }
+    /* Entrances under the loader wait for it to leave. */
+    :root.loading :not(.page-loader, .page-loader *) { animation-play-state: paused !important; }
+
+    /* Golden dust and small stars drift up over the scenery. It moves by exactly one tile, so the loop never shows. */
+    .landing-world { position: relative; overflow: clip; }
+    .account-world { isolation: isolate; }
+    :is(.landing-world, .nation-world, .account-world, .bg-overlay)::after {
+        content: "";
+        position: absolute;
+        inset: 0 -900px -900px 0;
+        pointer-events: none;
+        background: url("../image/golden-dust.webp");
+        animation: dust 80s linear infinite;
+    }
+    .account-world::after { position: fixed; z-index: -1; }
+
+    /* Page heading: the title rises from further below, the line under it follows. */
+    .page-title { --from: 0 64px; animation: rise 900ms var(--ease-out) var(--arrive) backwards; }
+    .page-subtitle { animation: rise 640ms var(--ease-out) calc(var(--arrive) + 160ms) backwards; }
 
     /* Cards and panels rise in, one after another. A Guild Portal view replays this each time it opens. */
     :is(.account-card, .account-flash, .departure-nations, .departure-notice, .departure-panel, .auth-card, .kpi-card, .panel-card) {
-        animation: rise 800ms var(--ease-out) 150ms backwards;
+        animation: rise 640ms var(--ease-out) calc(var(--arrive) + min(sibling-index(), 6) * 80ms) backwards;
     }
-    :is(.account-card, .kpi-card, .panel-card):nth-child(2) { animation-delay: 250ms; }
-    :is(.account-card, .kpi-card, .panel-card):nth-child(3) { animation-delay: 350ms; }
-    :is(.account-card, .kpi-card, .panel-card):nth-child(n + 4) { animation-delay: 450ms; }
-
     /* Table rows follow the card. */
-    :is(.account-table, .data-table, .departure-results) tbody tr { animation: rise-small 450ms var(--ease-out) 300ms backwards; }
-    :is(.account-table, .data-table, .departure-results) tbody tr:nth-child(2) { animation-delay: 350ms; }
-    :is(.account-table, .data-table, .departure-results) tbody tr:nth-child(3) { animation-delay: 400ms; }
-    :is(.account-table, .data-table, .departure-results) tbody tr:nth-child(4) { animation-delay: 450ms; }
-    :is(.account-table, .data-table, .departure-results) tbody tr:nth-child(n + 5) { animation-delay: 500ms; }
+    :is(.account-table, .data-table, .departure-results) tbody tr {
+        animation: rise 520ms var(--ease-out) calc(var(--arrive) + 160ms + min(sibling-index(), 8) * 50ms) backwards;
+    }
 
     /* Badges, messages and the payment countdown. */
-    :is(.status-badge, .assignee-pill, .departure-seats, .alert-box, .save-toast, .inquiry-status) { animation: pop-in 600ms var(--spring) 200ms backwards; }
-    .account-countdown:not(.overdue) { animation: pop-in 700ms var(--spring) 400ms backwards, glow 2.4s ease-in-out 1.1s infinite alternate; }
+    :is(.status-badge, .assignee-pill, .departure-seats, .alert-box, .save-toast, .inquiry-status) { animation: pop-in 600ms var(--spring) calc(var(--arrive) + 200ms) backwards; }
+    .account-countdown:not(.overdue) { animation: pop-in 700ms var(--spring) calc(var(--arrive) + 400ms) backwards, glow 2.4s ease-in-out 1.1s infinite alternate; }
 
     /* Dialogs and menus open softly. */
     :is(.account-page, .auth-mode, .workspace-mode) dialog[open] { animation: pop-in 400ms var(--spring); }
@@ -55,10 +131,11 @@
         .btn-gold-full, .btn-ghost-sm, .btn-approve, .btn-reject, .profile-photo-field button):not(:disabled):active { scale: .97; translate: none; }
 }
 
+@keyframes sand-fall { from { --sand: -480px; } to { --sand: 100vh; } }
+@keyframes dust { to { translate: -900px -900px; } }
+@keyframes loader-star { from { opacity: .65; scale: .75; } to { opacity: 1; scale: 1.2; } }
 @keyframes fade { from { opacity: 0; } }
-@keyframes rise { from { opacity: 0; translate: 0 32px; } }
-@keyframes rise-small { from { opacity: 0; translate: 0 12px; } }
+@keyframes rise { from { opacity: 0; translate: var(--from, 0 12px); } }
 @keyframes drop { from { opacity: 0; translate: 0 -8px; } }
 @keyframes pop-in { from { opacity: 0; scale: .85; rotate: var(--pop-tilt, 0deg); } }
-@keyframes reveal { from { opacity: 0; translate: 0 48px; scale: .96; } }
 @keyframes glow { to { text-shadow: 0 0 14px color-mix(in srgb, currentColor 55%, transparent); } }

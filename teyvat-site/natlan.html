@@ -16,7 +16,7 @@
         <script src="js/phone-field.js" defer></script>
         <script src="js/inquiry.js" defer></script>
         <script src="js/account.js" defer></script>
-        <script src="js/animations.js" defer></script>
+        <script type="module" src="js/animations.js" blocking="render"></script>
     </head>
     <body class="natlan-page">
         <header class="site-header">
@@ -51,10 +51,10 @@
                 </div>
                 <div class="scene-actions">
                     <button class="booking-button" type="button" data-inquiry-package="natlan" aria-haspopup="dialog" aria-controls="booking-inquiry" hidden>Book your Journey <img alt="" src="image/inquiry-book.svg"/></button>
-                    <a class="package-details-link" href="#journey-title">View package details <img alt="" height="28" src="image/inquiry-details.png" width="28"/></a>
+                    <a class="package-details-link" href="#journey-gallery">View package details <img alt="" height="28" src="image/inquiry-details.png" width="28"/></a>
                 </div>
             </section>
-            <section aria-labelledby="journey-title" class="journey-gallery">
+            <section aria-labelledby="journey-title" class="journey-gallery" id="journey-gallery">
                 <h2 id="journey-title">A Glimpse of Your Journey</h2>
                 <div class="journey-places">
                     <figure>
