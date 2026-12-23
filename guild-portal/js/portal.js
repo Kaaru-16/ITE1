@@ -3,6 +3,7 @@ import { formatPaymentAmount, openBookingPayments, paymentBadge, paymentPreferen
 import { bindFragmentView } from './fragment-view.js';
 import { bindReturnDate } from './departure-dates.js';
 import { post, request } from './portal-api.js';
+import { sweep, sweepReload } from '../../shared/js/motion.js';
 import { bindWorkspaceMenu, renderWorkspaceIdentity } from './workspace-menu.js';
 import './theme.js';
 
@@ -137,7 +138,7 @@ function bindAuthEvents() {
         }
         loginForm.reset();
         currentUser = data.user;
-        enterWorkspace();
+        sweep(enterWorkspace);
     });
 
     const nameDialog = byId('signupNameDialog');
@@ -177,7 +178,7 @@ function bindWorkspaceNavigation() {
                 returnFromBookingDetail();
             }
         },
-        afterSignOut: () => location.reload()
+        afterSignOut: sweepReload
     });
     document.querySelectorAll('[data-workspace-view]').forEach(link => {
         link.addEventListener('click', () => {
@@ -226,7 +227,11 @@ function openWorkspaceLocation(refresh = true) {
         fragmentUrl.search = url.search;
         fragmentUrl.hash = url.hash;
     }
-    openWorkspaceView(allowedView ? view : workspaceRoutes[isAdmin ? 'overview' : 'bookings'], fragmentUrl, refresh);
+    const id = allowedView ? view : workspaceRoutes[isAdmin ? 'overview' : 'bookings'];
+    const open = () => openWorkspaceView(id, fragmentUrl, refresh);
+    // Only a change from another view gets the sand sweep.
+    if (document.querySelector(`#appWorkspace > .workspace-section:not(.hidden, #${id})`)) sweep(open);
+    else open();
 }
 
 async function checkSession() {

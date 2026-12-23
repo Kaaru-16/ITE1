@@ -130,6 +130,10 @@ h1, h2, h3 { line-height: 1.15; font-family: var(--display); font-weight: 700; l
 }
 .founder-art { position: relative; height: 50.1962vw; overflow: hidden; }
 .founder-art img { position: absolute; width: 100%; height: 165.17%; top: -.02%; object-fit: fill; }
+/* The seven nations and the routes between them. */
+.founder-routes { position: absolute; top: 2%; left: 18%; width: 72%; overflow: visible; fill: none; stroke: #ffe8a0; stroke-width: .7; }
+.founder-routes .ticks { stroke-width: 4; stroke-dasharray: .5 3.557; opacity: .7; }
+.founder-routes .seven-stars > * { fill: currentcolor; stroke: none; }
 .guild-founder figcaption {
     position: absolute;
     top: 40.57vw;

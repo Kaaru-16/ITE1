@@ -138,7 +138,10 @@ dialog#booking-inquiry.inquiry-dialog .inquiry-panel h2,
     text-shadow: 0 3px 8px #0006;
 }
 .account-link:hover, .account-link:focus-visible { color: #ffeeab; }
-@media (max-width: 1100px) { .account-link { position: static; display: block; width: max-content; margin: 0 auto 10px; } }
+@media (max-width: 1100px) {
+    :root { --header-space: 130px; } /* the header has a second row: Sign in or the profile icon */
+    .account-link { position: static; display: block; width: max-content; margin: 0 auto 10px; }
+}
 /* Profile icon menu (js/account.js): its look is the Guild Portal's (shared/css/profile.css); this places it. */
 .traveler-menu { position: absolute; top: clamp(12px, 2.4vw, 46px); right: 3.5%; width: 60px; height: 60px; }
 .traveler-box { position: absolute; top: -4px; right: -4px; }

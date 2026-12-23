@@ -116,8 +116,21 @@
 .profile-menu .theme-switch { border-color: var(--profile-line); }
 :is([data-theme="dark"] .profile-menu .moon-icon, [data-theme="light"] .profile-menu .sun-icon) { background: var(--profile-gold); }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    .sidebar-trigger .avatar-circle { transition: translate 150ms ease; }
-    .sidebar-trigger:hover .avatar-circle { translate: 0 -2px; }
+    /* A gold ring turns in around the icon. */
+    .sidebar-trigger { position: relative; }
+    .sidebar-trigger::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border: 2px solid var(--profile-gold);
+        border-inline-color: transparent;
+        border-radius: 50%;
+        opacity: 0;
+        scale: .9;
+        rotate: -180deg;
+        transition: opacity 200ms ease, scale 500ms var(--ease-out), rotate 500ms var(--ease-out);
+    }
+    .sidebar-trigger:is(:hover, :focus-visible)::after { opacity: 1; scale: 1; rotate: 0deg; }
 }
 
 /* Photo editor: choose, crop to a circle, or remove (guild-portal/js/account-settings.js, teyvat-site/js/profile-photo.js). */
