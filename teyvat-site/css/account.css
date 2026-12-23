@@ -233,7 +233,4 @@
 .account-confirm { width: min(460px, calc(100% - 32px)); border-radius: 24px; }
 .account-confirm .inquiry-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .account-confirm .inquiry-panel h2 { font-size: 26px; }
-/* Account Settings photo: the Guild Portal editor (shared/css/profile.css) in normal flow, the error under the hint. */
-.inquiry-field.profile-photo-field { display: block; }
-.profile-photo-field .inquiry-field-error:not(:empty) { display: block; margin-top: 8px; }
 .account-verified { color: var(--code-ok); }

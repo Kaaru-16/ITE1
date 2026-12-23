@@ -57,6 +57,7 @@ function draw(now) {
         move(star, passed);
         paint(star);
     }
+    cutOut(document.querySelector('.companion img, .photo-dialog[open] canvas'));
     scrolled = scrollY;
     if (waiting.length || flying.length) requestAnimationFrame(draw);
     else canvas.hidePopover?.();
@@ -102,6 +103,16 @@ function paintRing({ x, y, age, life, ring, color }) {
     pen.beginPath();
     pen.arc(x, y, ring * (1 - left ** 3), 0, 2 * Math.PI);
     pen.stroke();
+}
+
+// Paimon and the photo in the photo editor stand in front of the stars: their shape is cut out of them.
+function cutOut(image) {
+    if (!image || image.naturalWidth === 0) return; // On other pages, or still loading.
+    const { x, y, width, height } = image.getBoundingClientRect();
+    pen.globalAlpha = 1;
+    pen.globalCompositeOperation = 'destination-out';
+    pen.drawImage(image, x, y, width, height);
+    pen.globalCompositeOperation = 'source-over';
 }
 
 // A star with its glow, drawn once for each colour.
@@ -150,16 +161,16 @@ export function sparkleAround(item) {
     }, item);
 }
 
-// A page title brings stars along when it comes in.
+// A page title brings stars along when it comes in, and so does a new profile photo.
 addEventListener('animationstart', ({ animationName, target }) => {
-    if (animationName === 'rise' && target.matches('h1')) sparkleAround(target);
+    if (animationName === 'rise' && target.matches('h1') || target.matches('.profile-photo-pick img')) sparkleAround(target);
 });
 
 // The staff workspace is calmer, so its tables stay easy to read: no trail, no shooting stars, and only the main buttons sparkle.
 const atWork = () => document.body.classList.contains('workspace-mode');
 addEventListener('pointerover', ({ pointerType, target, relatedTarget }) => {
     if (pointerType !== 'mouse') return;
-    const item = target.closest?.(atWork() ? '.btn-gold-full, .departure-button' : 'a, button, summary, article, .story-panel, .journey-photo');
+    const item = target.closest?.(atWork() ? '.btn-gold-full, .departure-button' : 'a, button, summary, article, .story-panel, .journey-photo, .profile-photo-pick');
     if (item && !item.contains(relatedTarget)) sparkleAround(item);
 });
 

@@ -37,9 +37,11 @@
     .scene-stops { --rise-delay: 560ms; }
     .scene-actions { --rise-delay: 640ms; }
     .discovery-hero { animation: fade 900ms ease backwards; }
-    .companion { --pop-tilt: 4deg; animation: pop-in 1300ms var(--spring) var(--arrive) backwards; }
+    /* Paimon stands in front of the dust. On small screens the blurred panel holds her, so it comes along. */
+    .companion { --pop-tilt: 4deg; z-index: 1; animation: pop-in 1300ms var(--spring) var(--arrive) backwards; }
     .companion img { animation: float 3s ease-in-out infinite alternate; }
-    /* Rays of light turn behind Paimon, and the stars of the seven nations circle: half of the way in front, half behind. */
+    @media (max-width: 1100px) { .discovery-hero { z-index: 1; } }
+    /* Behind her, rays of light turn and the stars of the seven nations circle. */
     .companion { isolation: isolate; }
     .companion::before {
         content: "";
@@ -54,9 +56,8 @@
         mask: radial-gradient(closest-side, #000 30%, #0000);
         animation: turn 60s linear infinite;
     }
-    .star-orbit i { position: absolute; inset: 0; rotate: -14deg; animation: pass-behind 14s step-end calc(sibling-index() * -2s) infinite; }
-    .star-orbit i::before {
-        content: "";
+    .star-orbit { position: absolute; z-index: -1; inset: 0; rotate: -14deg; }
+    .star-orbit i {
         position: absolute;
         width: 15%;
         aspect-ratio: 1;
@@ -302,7 +303,6 @@
 @keyframes lengthen { from { scale: 1 0; } }
 @keyframes light-up { from { opacity: 0; scale: 3; } }
 @keyframes travel { to { left: 100%; } }
-@keyframes pass-behind { 0% { z-index: 1; } 50% { z-index: -1; } }
 @keyframes draw { from { stroke-dashoffset: 1; } }
 @keyframes settle { from { opacity: .4; scale: 1.08; } }
 @keyframes conceal { to { opacity: 0; translate: 0 -48px; } }

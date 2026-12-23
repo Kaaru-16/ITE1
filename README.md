@@ -10,7 +10,7 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
 | --- | --- |
 | `teyvat-site/` | Public website: nation pages, departures, sign-up, sign-in and password reset, the booking dialog, My Bookings, and account settings. |
 | `guild-portal/` | Staff portal: booking queue, booking detail, payments, departure inventory, packages, passengers, and the Director's overview. |
-| `shared/` | Code both sides use: sessions, CSRF, passwords, mail, payment methods, departure views, fonts and styles. |
+| `shared/` | Code both sides use: sessions, CSRF, passwords, mail, payment methods, departure views, the profile photo editor, fonts, styles, page animations and the mouse pointer. |
 | `database/` | PDO connection, invoice and departure rules, passenger checks, connection settings in `database/config/`, and the SQL files `schema.sql` and `seed.sql`. |
 | `tests/` | Smoke test of the running site and a mail check. |
 
@@ -65,6 +65,26 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
 
 - Website: <http://localhost/ITE1/teyvat-site/company.html>
 - Guild Portal: <http://localhost/ITE1/guild-portal/>
+
+## Animations and pointer
+
+Both sites are animated in the style of Genshin Impact:
+
+- The first page of a visit shows a "Now loading" screen. From then on, each page falls away as golden sand and uncovers the next one.
+- Stars fly where you click, behind the mouse, and around buttons and cards. What belongs to a nation has the color of its element.
+- Cards and pictures tilt toward the mouse, table rows light up in the color of their nation, and "Our Guild and Story" writes itself.
+- Inside the Guild Portal it is calmer, so the tables stay easy to read: no stars behind the mouse and no shooting stars.
+- The mouse pointer looks like the one in the game. Text on the pages can't be selected, except what you type into a field.
+
+| File | What it does |
+| --- | --- |
+| `shared/css/motion.css` | The color of each nation (`--element`), the pointer, text selection, and the animations of the account pages and the Guild Portal. |
+| `shared/js/motion.js` | The loading screen, the sand between pages, and where the mouse is on a card. |
+| `shared/js/stars.js` | The flying stars. |
+| `shared/image/pointer.svg`, `shared/image/pointer-hover.svg` | The pointer, normal and over something you can click. |
+| `teyvat-site/css/motion.css`, `teyvat-site/js/animations.js` | The animations of the public pages. |
+
+All movement stops if you turn off animation effects in Windows (**Settings > Accessibility > Visual effects**). A browser that doesn't support an effect skips it.
 
 ## Test accounts
 
