@@ -4,14 +4,21 @@
 /* How far a text is written; at 120% the whole of it shows. */
 @property --write { syntax: "<percentage>"; inherits: false; initial-value: 120%; }
 
-/* A nation page has the stars and the dust of its element: seeds, bubbles and embers rise; leaves, petals and snow fall. */
-.mondstadt-page { --stars: var(--anemo), var(--anemo), #fff6db; --dust: url("../image/dust-mondstadt.webp"); }
-.liyue-page { --stars: var(--geo), var(--geo), #fff6db; --dust: url("../image/dust-liyue.webp"); --drift: reverse; }
-.inazuma-page { --stars: var(--electro), var(--electro), #fff6db; --dust: url("../image/dust-inazuma.webp"); --drift: reverse; }
-.sumeru-page { --stars: var(--dendro), var(--dendro), #fff6db; --dust: url("../image/dust-sumeru.webp"); --drift: reverse; }
-.fontaine-page { --stars: var(--hydro), var(--hydro), #fff6db; --dust: url("../image/dust-fontaine.webp"); }
-.natlan-page { --stars: var(--pyro), var(--pyro), #fff6db; --dust: url("../image/dust-natlan.webp"); }
-.snezhnaya-page { --stars: var(--cryo), var(--cryo), #ffffff; --dust: url("../image/dust-snezhnaya.webp"); --drift: reverse; }
+/* The dust on each nation page: seeds, bubbles and embers rise; leaves, petals and snow fall. The card of a nation shows its emblem. */
+.mondstadt-page { --dust: url("../image/dust-mondstadt.webp"); }
+.liyue-page { --dust: url("../image/dust-liyue.webp"); --drift: reverse; }
+.inazuma-page { --dust: url("../image/dust-inazuma.webp"); --drift: reverse; }
+.sumeru-page { --dust: url("../image/dust-sumeru.webp"); --drift: reverse; }
+.fontaine-page { --dust: url("../image/dust-fontaine.webp"); }
+.natlan-page { --dust: url("../image/dust-natlan.webp"); }
+.snezhnaya-page { --dust: url("../image/dust-snezhnaya.webp"); --drift: reverse; }
+#mondstadt { --emblem: url("../image/mondstadt-emblem.png"); }
+#liyue { --emblem: url("../image/liyue-emblem.png"); }
+#inazuma { --emblem: url("../image/inazuma-emblem.png"); }
+#sumeru { --emblem: url("../image/sumeru-emblem.png"); }
+#fontaine { --emblem: url("../image/fontaine-emblem.png"); }
+#natlan { --emblem: url("../image/natlan-emblem.png"); }
+#snezhnaya { --emblem: url("../image/snezhnaya-emblem.png"); }
 
 @media screen and (prefers-reduced-motion: no-preference) {
     /* A link inside the page jumps while the sand covers it (js/animations.js). */
@@ -32,10 +39,58 @@
     .discovery-hero { animation: fade 900ms ease backwards; }
     .companion { --pop-tilt: 4deg; animation: pop-in 1300ms var(--spring) var(--arrive) backwards; }
     .companion img { animation: float 3s ease-in-out infinite alternate; }
+    /* Rays of light turn behind Paimon, and the stars of the seven nations circle: half of the way in front, half behind. */
+    .companion { isolation: isolate; }
+    .companion::before {
+        content: "";
+        position: absolute;
+        z-index: -2;
+        top: 50%;
+        left: 50%;
+        width: 150%;
+        aspect-ratio: 1;
+        translate: -50% -50%;
+        background: repeating-conic-gradient(#fff3c4, #fff3c400 8deg 12deg, #fff3c4 20deg);
+        mask: radial-gradient(closest-side, #000 30%, #0000);
+        animation: turn 60s linear infinite;
+    }
+    .star-orbit i { position: absolute; inset: 0; rotate: -14deg; animation: pass-behind 14s step-end calc(sibling-index() * -2s) infinite; }
+    .star-orbit i::before {
+        content: "";
+        position: absolute;
+        width: 15%;
+        aspect-ratio: 1;
+        background: var(--glint);
+        offset: ellipse(54% 13% at 50% 50%) 0deg;
+        animation: circle 14s linear calc(sibling-index() * -2s) infinite;
+    }
+    /* A wave in the colours of the seven elements runs through "Teyvat". */
+    .discovery-copy h1 span {
+        background: linear-gradient(100deg, var(--gold) 42%, #7ff0d0, #ffcf5c, #c9a0ff, #b5df5a, #5cc8ff, #ff8a5c, #bdf1ff, var(--gold) 58%) 100% 0 / 300% 100%;
+        background-clip: text;
+        color: transparent;
+        text-shadow: none;
+        filter: drop-shadow(0 3px 4px #0006);
+        animation: shine 7s ease-in-out infinite;
+    }
     .scene-art { animation: settle 1800ms var(--ease-out) backwards; }
+    /* The emblem of a nation glows inside a ring of light. */
+    .scene-copy h1 { position: relative; width: fit-content; }
+    .nation-emblem { animation: shimmer 2.4s ease-in-out infinite alternate; }
+    .scene-copy h1::after {
+        content: "";
+        position: absolute;
+        right: -.2225em;
+        width: 1.5em;
+        aspect-ratio: 1;
+        background: conic-gradient(#0000 10%, var(--element) 48%, #0000 50% 60%, var(--element) 98%, #0000);
+        mask: radial-gradient(closest-side, #0000 86%, #000 90% 96%, #0000);
+        animation: turn 7s linear infinite;
+    }
     /* The header comes in once, after the loader; from then on it stays put between pages. Its menu arrow turns. */
     :root.first-visit :is(.guild-nav > *, .account-link) { animation: drop 640ms var(--ease-out) calc(var(--arrive) + sibling-index() * 80ms) backwards; }
     .nation-menu summary img { transition: transform 300ms var(--ease-out); }
+    .nation-menu[open] .nation-options a { animation: rise 420ms var(--ease-out) calc(sibling-index() * 45ms) backwards; }
 
     /* "Our Guild and Story": the title, the texts and the signature write themselves (js/animations.js adds the stars). */
     .guild-story h2 > span { display: inline-block; }
@@ -81,15 +136,77 @@
         :is(.journey-button, .booking-button):hover::after { content: ""; position: absolute; inset: 0; border-radius: inherit; animation: pulse-ring 1.4s ease-out infinite; }
         :is(.guild-nav > a, .nation-menu summary, .nation-options a, .account-link) { transition: color 180ms ease, background-color 180ms ease; }
         :is(.guild-nav > a, .nation-menu summary):hover { color: #ffeeab; }
+        /* The logo lights up, a line grows under the links, and in the nation menu the star of the element turns up. */
+        .guild-logo img { transition: filter 300ms ease, scale 300ms var(--spring); }
+        .guild-logo:hover img { filter: drop-shadow(0 0 14px #ffe39a); scale: 1.1; }
+        :is(.guild-nav > a, .nation-options a) { position: relative; }
+        .guild-nav > a:not(.guild-logo)::after {
+            content: "";
+            position: absolute;
+            inset: auto 0 -.6em;
+            height: 2px;
+            background: linear-gradient(90deg, #0000, #ffe39a, #0000);
+            scale: 0 1;
+            transition: scale 350ms var(--ease-out);
+        }
+        .guild-nav > a:hover::after { scale: 1; }
+        .nation-options a::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            width: 40px;
+            aspect-ratio: 1;
+            color: var(--element, #ffd77a);
+            background: var(--glint);
+            opacity: 0;
+            scale: 0;
+            rotate: -180deg;
+            transition: opacity 200ms ease, scale 400ms var(--spring), rotate 400ms var(--ease-out);
+        }
+        .nation-options a:hover { color: var(--element, #ffeeab); }
+        .nation-options a:hover::before { opacity: 1; scale: 1; rotate: 0deg; }
+        /* The hero follows the mouse: Paimon and the words move apart, the scenery of a nation glides. */
+        :is(.companion, .discovery-copy) { transition: transform 700ms var(--ease-out); }
+        .discovery-hero:hover .companion { transform: translate(calc(var(--x, 0) * -1.6vw), calc(var(--y, 0) * -1.2vw)); }
+        .discovery-hero:hover .discovery-copy { transform: translate(calc(var(--x, 0) * .5vw), calc(var(--y, 0) * .4vw)); }
+        .scene-art { transition: translate 900ms var(--ease-out), scale 1200ms var(--ease-out); }
+        .destination-scene:hover .scene-art { translate: calc(var(--x, 0) * -1.4vw) calc(var(--y, 0) * -.8vw); scale: 1.04; }
+        /* Cards and pictures tilt towards the mouse and shine where it is (--x and --y, from -1 to 1: ../shared/js/motion.js). */
+        :is(.card, .journey-photo) { transition: transform 200ms ease, box-shadow 300ms ease; }
+        :is(.card, .journey-photo):hover {
+            transform: perspective(900px) rotateX(calc(var(--y, 0) * 9deg)) rotateY(calc(var(--x, 0) * -9deg)) scale(1.04);
+            box-shadow: 0 16px 30px #0006, 0 0 34px var(--element), inset 0 0 0 2px var(--element);
+        }
+        :is(.card, .journey-photo)::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: radial-gradient(circle at calc(50% + var(--x, 0) * 50%) calc(50% + var(--y, 0) * 50%), #fff9, #0000 60%);
+            opacity: 0;
+            transition: opacity 300ms ease;
+        }
+        :is(.card, .journey-photo):hover::after { opacity: 1; }
         .card { isolation: isolate; }
+        .card-art::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: var(--emblem) center / auto 72% no-repeat, radial-gradient(#0a131db3, #0a131d33);
+            opacity: 0;
+            scale: 1.5;
+            transition: opacity 350ms ease, scale 500ms var(--spring);
+        }
+        .card:hover .card-art::after { opacity: 1; scale: 1; }
         .card::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; background: inherit; opacity: 0; transition: rotate 300ms ease, opacity 300ms ease; }
         .card:hover::before { opacity: 1; rotate: 4deg; }
         :is(.card-art, .journey-photo) img { transition: scale 700ms var(--ease-out); }
         :is(.card:hover .card-art, .journey-places figure:hover .journey-photo) img { scale: 1.07; }
         .card .arrow { transition: translate 250ms ease; }
         .card:hover .arrow { translate: 3px -3px; }
-        :is(.journey-photo, .story-panel) { transition: box-shadow 300ms ease; }
-        :is(.journey-places figure:hover .journey-photo, .story-panel:hover) { box-shadow: 0 12px 24px #0007, 0 0 0 2px #ffe8a0b3; }
+        :is(.story-panel, .faq-item h3) { transition: translate 300ms var(--ease-out), box-shadow 300ms ease, background-color 300ms ease; }
+        :is(.story-panel:hover, .faq-item:hover h3) { translate: 0 -5px; box-shadow: 0 12px 24px #0007, 0 0 0 2px #ffe8a0b3; }
+        .landing-page .faq-item:hover h3 { background-color: #ffe39a80; }
     }
 
     /* Scroll reveals and parallax, driven by the scroll position itself.
@@ -115,6 +232,48 @@
         /* Later columns arrive a little after the first. */
         :is(.card, .faq-item, .journey-places figure):nth-child(3n + 2) { --lag: 5%; }
         :is(.card, .faq-item, .journey-places figure):nth-child(3n) { --lag: 10%; }
+        /* A line with a star at its end. Under a section title it draws itself; over the header it shows how far you have read. */
+        :is(.section-head, .faq-intro, .journey-gallery) h2 { position: relative; width: fit-content; }
+        :where(.site-header, .section-head h2, .faq-intro h2, .journey-gallery h2) {
+            &::before, &::after {
+                content: "";
+                position: absolute;
+                bottom: -.3em;
+                left: 0;
+                pointer-events: none;
+                animation: stretch linear both;
+                animation-timeline: view();
+                animation-range: entry 100% cover 45%;
+            }
+            &::before { width: 100%; height: 3px; background: linear-gradient(90deg, #0000, var(--element, #ffd77a)); transform-origin: 0 0; }
+            &::after {
+                width: 1em;
+                height: 1em;
+                margin: 0 0 calc(1.5px - .5em) -.5em;
+                color: var(--element, #ffd77a);
+                background: var(--glint);
+                animation-name: travel;
+            }
+        }
+        .site-header::before, .site-header::after { z-index: 1; top: 0; bottom: auto; animation-timeline: scroll(root); animation-range: normal; }
+        .site-header::after { margin-top: calc(1.5px - .5em); font-size: 40px; }
+        /* The days of a journey are stops on a route: each one lights its star and draws the way to the next. */
+        .journey-day {
+            position: relative;
+            &::before, &::after {
+                content: "";
+                position: absolute;
+                top: calc(1.875vw + .5em);
+                left: -2.6vw;
+                translate: -50% -50%;
+                color: var(--element);
+                animation: light-up linear backwards;
+                animation-timeline: view();
+                animation-range: entry 100% cover 45%;
+            }
+            &::before { z-index: 1; width: clamp(24px, 3vw, 58px); aspect-ratio: 1; background: var(--glint); }
+            &::after { width: 2px; height: 100%; translate: -50%; background: linear-gradient(currentcolor, #0000); transform-origin: 0 0; animation-name: lengthen; }
+        }
         /* The footer cannot scroll any higher, so it is clear as soon as it is in view. */
         .reference-footer > * { --from: 0 48px; animation: rise linear backwards; animation-timeline: view(); animation-range: entry 0% entry 100%; }
 
@@ -137,6 +296,13 @@
 @keyframes step-out { from { opacity: 0; filter: brightness(8); } }
 @keyframes float { to { translate: 0 -12px; } }
 @keyframes turn { to { rotate: 1turn; } }
+@keyframes circle { 25% { scale: 1.3; } 75% { scale: .6; } to { offset-distance: 100%; } }
+@keyframes shimmer { from { filter: drop-shadow(0 0 .04em var(--element)); } to { filter: drop-shadow(0 0 .22em var(--element)); } }
+@keyframes stretch { from { scale: 0 1; } }
+@keyframes lengthen { from { scale: 1 0; } }
+@keyframes light-up { from { opacity: 0; scale: 3; } }
+@keyframes travel { to { left: 100%; } }
+@keyframes pass-behind { 0% { z-index: 1; } 50% { z-index: -1; } }
 @keyframes draw { from { stroke-dashoffset: 1; } }
 @keyframes settle { from { opacity: .4; scale: 1.08; } }
 @keyframes conceal { to { opacity: 0; translate: 0 -48px; } }

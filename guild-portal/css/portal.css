@@ -17,7 +17,6 @@
     --bg-card: rgba(23, 34, 49, 0.96);
     --bg-card-solid: #131B26;
     --bg-input: #2A333E;
-    --bg-row-hover: rgba(255, 255, 255, 0.04);
     --border-subtle: rgba(255, 255, 255, 0.09);
     --text-primary: #F3F4F6;
     --text-secondary: #C3CDD9;
@@ -47,7 +46,6 @@
     --bg-card: rgba(248, 250, 253, 0.96);
     --bg-card-solid: #FFFFFF;
     --bg-input: #F1F5F9;
-    --bg-row-hover: rgba(15, 23, 42, 0.04);
     --border-subtle: rgba(15, 23, 42, 0.12);
     --text-primary: #0F172A;
     --text-secondary: #475569;
@@ -146,7 +144,6 @@ body.workspace-mode .app-bg { opacity: 1; }
     border: 1px solid var(--border-subtle);
     padding: 4px 6px;
     border-radius: 10px;
-    cursor: pointer;
 }
 
 .theme-switch span {
@@ -262,7 +259,6 @@ body.workspace-mode .app-bg { opacity: 1; }
     min-height: 42px;
     font-weight: 600;
     font-size: 14px;
-    cursor: pointer;
     margin-top: 6px;
     transition: background 0.2s;
 }
@@ -352,7 +348,6 @@ body.workspace-mode .app-bg { opacity: 1; }
     padding: 7px 13px;
     border-radius: 8px;
     font-size: 12px;
-    cursor: pointer;
 }
 
 [data-theme="light"] .btn-ghost-sm:not(.active) {
@@ -507,10 +502,6 @@ body.workspace-mode .app-bg { opacity: 1; }
     border-bottom: 1px solid var(--border-subtle);
 }
 
-.data-table tbody tr:hover {
-    background: var(--bg-row-hover);
-}
-
 .status-badge {
     white-space: nowrap;
     display: inline-block;
@@ -558,7 +549,6 @@ body.workspace-mode .app-bg { opacity: 1; }
     font: inherit;
     font-weight: 650;
     text-decoration: none;
-    cursor: pointer;
 }
 
 .action-link:hover {
@@ -693,7 +683,6 @@ body.workspace-mode .app-bg { opacity: 1; }
     border-radius: 10px;
     padding: 8px;
     background: rgba(255, 255, 255, 0.02);
-    cursor: pointer;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -712,7 +701,6 @@ body.workspace-mode .app-bg { opacity: 1; }
 .cal-day.empty {
     background: transparent;
     border-color: transparent;
-    cursor: default;
 }
 
 .cal-day-num {
@@ -767,7 +755,6 @@ body.workspace-mode .app-bg { opacity: 1; }
     border-radius: 6px;
     font-size: 12px;
     font-weight: 700;
-    cursor: pointer;
 }
 
 .btn-reject {
@@ -777,7 +764,6 @@ body.workspace-mode .app-bg { opacity: 1; }
     padding: 6px 10px;
     border-radius: 6px;
     font-size: 12px;
-    cursor: pointer;
 }
 
 @media (max-width: 960px) {
@@ -809,13 +795,15 @@ body.workspace-mode .app-bg { opacity: 1; }
     border: 1px solid var(--neutral-border);
 }
 :focus-visible { outline: 2px solid var(--blue-accent); outline-offset: 3px; }
+/* A title only gets the focus so screen readers start there. */
+:is(h1, h2, h3):focus { outline: none; }
 .staff-row { flex-wrap: wrap; gap: 10px 16px; }
 .staff-actions { flex-wrap: wrap; }
 .staff-identity { flex: 1 1 15rem; min-width: 0; overflow-wrap: anywhere; }
 .staff-identity small { display: block; color: var(--text-secondary); }
 .staff-approval-list { margin-top: 12px; }
 .staff-deleted { display: grid; gap: 10px; margin-top: 8px; }
-.staff-deleted summary { color: var(--text-secondary); font-size: 14px; cursor: pointer; }
+.staff-deleted summary { color: var(--text-secondary); font-size: 14px; }
 [data-theme="light"] .btn-reject { color: #811d31; }
 [data-theme="light"] .text-gold, [data-theme="light"] .cal-badge-amount { color: #78470b; }
 #staffEditor {

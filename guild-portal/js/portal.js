@@ -647,6 +647,7 @@ function renderStaffQueue() {
 
     for (const b of filtered) {
         const tr = tbody.insertRow();
+        tr.dataset.nation = b.nation;
         const days = daysUntil(b.travel_date);
         queueCell(tr, b.reference, b.invoice_no, true);
         queueCell(tr, b.traveler, b.email, true);
@@ -751,8 +752,9 @@ function renderPaymentFollowUps() {
     const outstanding = allBookings.filter(b => b.payment && b.payment.balance !== '0.00');
     outstanding.sort((a, b) => (a.payment.due_date ?? '9999-12-31').localeCompare(b.payment.due_date ?? '9999-12-31'));
     tbody.replaceChildren();
-    for (const { reference, traveler, payment } of outstanding) {
+    for (const { reference, traveler, nation, payment } of outstanding) {
         const row = tbody.insertRow();
+        row.dataset.nation = nation;
         const button = makeButton(reference, 'action-link', () => openBookingDetail(reference, 'adminDashboardView'));
         button.setAttribute('aria-label', `View booking ${reference}`);
         button.dataset.bookingReference = reference;

@@ -72,5 +72,5 @@
     background: var(--profile-surface);
     box-shadow: 0 4px 12px #0a111d66;
 }
-.suggest-list li { padding: 7px 10px; border-radius: 7px; color: var(--profile-text); font: 400 14px "Inter Tight", Arial, sans-serif; cursor: pointer; }
+.suggest-list li { padding: 7px 10px; border-radius: 7px; color: var(--profile-text); font: 400 14px "Inter Tight", Arial, sans-serif; }
 .suggest-list li:is(:hover, [aria-selected="true"]) { background: var(--profile-input); color: var(--profile-action); }
