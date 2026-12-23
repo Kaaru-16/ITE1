@@ -106,7 +106,7 @@
 .account-bar .traveler-box.expanded { bottom: 12px; overflow: auto; translate: none; }
 .account-bar .sidebar-trigger .avatar-circle { width: 60px; height: 60px; font-size: 16px; }
 .password-field { position: relative; display: block; }
-.password-toggle { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: 48px; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.password-toggle { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: 48px; border: 0; background: transparent; color: inherit; }
 .password-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .password-toggle:hover { color: var(--inquiry-accent); }
 .password-toggle:focus-visible { outline: 2px solid var(--inquiry-accent); outline-offset: -4px; border-radius: 9px; }

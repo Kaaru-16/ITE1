@@ -95,7 +95,6 @@
     border-radius: inherit;
     background: transparent;
     color: var(--auth-field-text);
-    cursor: pointer;
 }
 
 .password-toggle svg {
@@ -466,7 +465,7 @@ html:has(body.workspace-mode) { scroll-padding-top: 96px; }
 [data-theme="dark"] #bookingDetailView input[type="date"] { color-scheme: dark; }
 #bookingDetailView .form-control option { color: var(--text-primary); }
 #bookingDetailView .btn-gold-full { min-height: 42px; padding: 0 12px; margin: 0; font-size: 14px; font-weight: 700; }
-#bookingDetailView button:disabled { opacity: 0.55; cursor: default; }
+#bookingDetailView button:disabled { opacity: 0.55; }
 /* Key facts sit in tiles with larger values; totals in gold, money received in green. */
 #bookingDetailView .detail-highlights > div { padding: calc(9 * var(--detail-unit)) calc(14 * var(--detail-unit)); border: 1px solid var(--workspace-divider); border-radius: calc(14 * var(--detail-unit)); background: var(--detail-tile); }
 #bookingDetailView .detail-highlights .field-value { font-size: calc(20 * var(--detail-unit)); line-height: calc(26 * var(--detail-unit)); font-weight: 600; }

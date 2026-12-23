@@ -75,7 +75,6 @@ dialog#booking-inquiry.inquiry-dialog .inquiry-panel h2,
 }
 .nation-menu { position: relative; justify-self: auto; }
 .nation-menu summary {
-    cursor: pointer;
     list-style: none;
     display: flex;
     align-items: center;
@@ -154,7 +153,6 @@ dialog#booking-inquiry.inquiry-dialog .inquiry-panel h2,
     border: 1px solid var(--line, #fff3);
     border-radius: 10px;
     background: #1e2530;
-    cursor: pointer;
 }
 .theme-switch span {
     display: grid;

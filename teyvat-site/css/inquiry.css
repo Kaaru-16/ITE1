@@ -71,7 +71,6 @@ html:has(.inquiry-dialog[open]) { overflow: hidden; }
 .inquiry-dialog button {
     color: inherit;
     font: inherit;
-    cursor: pointer;
 }
 .inquiry-dialog :is(button, input, select, textarea):focus-visible,
 .scene-actions button:focus-visible {
@@ -264,7 +263,6 @@ html:has(.inquiry-dialog[open]) { overflow: hidden; }
     gap: 7px;
     padding: 7px 10px;
     border-radius: 7px;
-    cursor: pointer;
 }
 .inquiry-code-list li:hover,
 .inquiry-code-list li[aria-selected="true"] {
@@ -278,7 +276,6 @@ html:has(.inquiry-dialog[open]) { overflow: hidden; }
     height: 20px;
     padding: 0;
     background: url("../image/inquiry-calendar.svg") center no-repeat;
-    cursor: pointer;
 }
 .inquiry-dialog .inquiry-primary {
     min-height: 56px;
@@ -291,7 +288,7 @@ html:has(.inquiry-dialog[open]) { overflow: hidden; }
     font: 700 22px/1.2 Lora, Georgia, serif;
 }
 .inquiry-dialog .inquiry-primary:hover { background: #ffe092; }
-.inquiry-dialog .inquiry-primary:disabled { opacity: .65; cursor: default; }
+.inquiry-dialog .inquiry-primary:disabled { opacity: .65; }
 .inquiry-picker { padding: 24px; gap: 12px; }
 .inquiry-picker h2 { padding: 0; font-size: 26px; }
 .inquiry-options { display: grid; gap: 8px; }
@@ -328,7 +325,7 @@ html:has(.inquiry-dialog[open]) { overflow: hidden; }
 }
 .inquiry-dialog .inquiry-secondary { border: 1px solid #fff6; background: var(--inquiry-surface); }
 .inquiry-dialog .inquiry-secondary:not(:disabled):hover { border-color: var(--inquiry-accent); }
-.inquiry-dialog .inquiry-secondary:disabled { opacity: .65; cursor: default; }
+.inquiry-dialog .inquiry-secondary:disabled { opacity: .65; }
 .inquiry-dialog .inquiry-payment-actions a { display: inline-grid; place-items: center; }
 .inquiry-dialog a.inquiry-change { justify-self: start; }
 /* Add-ons */
@@ -345,7 +342,7 @@ html:has(.inquiry-dialog[open]) { overflow: hidden; }
     border-radius: 12px;
     background: var(--inquiry-surface);
 }
-.inquiry-review summary { cursor: pointer; color: var(--inquiry-accent); font-weight: 600; }
+.inquiry-review summary { color: var(--inquiry-accent); font-weight: 600; }
 .inquiry-review dl {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));

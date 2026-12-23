@@ -60,6 +60,15 @@ addEventListener('pagereveal', ({ viewTransition }) => {
     if (!samePage(window.navigation?.activation?.from?.url)) arrive(viewTransition);
 });
 
+// Where the mouse is on a card, a picture or a scene: --x and --y go from -1 to 1. The style sheets tilt, move and light it from that.
+addEventListener('pointermove', ({ pointerType, target, clientX, clientY }) => {
+    const item = pointerType === 'mouse' && target.closest?.('.card, .journey-photo, .discovery-hero, .destination-scene, .account-card, .departure-panel, .kpi-card, .panel-card');
+    if (!item) return;
+    const { left, top, width, height } = item.getBoundingClientRect();
+    item.style.setProperty('--x', (clientX - left) / width * 2 - 1);
+    item.style.setProperty('--y', (clientY - top) / height * 2 - 1);
+});
+
 // The first page of a visit waits behind "Now loading" until its pictures are in.
 async function showLoader() {
     try {

@@ -65,7 +65,7 @@
     background: var(--profile-surface);
     box-shadow: 0 0 0 1px var(--profile-line), 0 12px 34px #0005;
 }
-.sidebar-trigger { align-self: flex-end; padding: 4px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; }
+.sidebar-trigger { align-self: flex-end; padding: 4px; border: 0; border-radius: 50%; background: transparent; }
 .sidebar-trigger .avatar-circle { width: 60px; height: 60px; font-size: 16px; }
 .sidebar-trigger .avatar-circle img { scale: 1.08; }
 .sidebar-menu { flex: 1; display: flex; flex-direction: column; padding: 12px 8px 8px; }
@@ -95,7 +95,6 @@
     font-size: 13px;
     text-align: start;
     text-decoration: none;
-    cursor: pointer;
 }
 .sidebar-link:hover { background: var(--profile-hover); }
 .sidebar-link[aria-current="page"] { border-color: var(--profile-pill-line); background: var(--profile-pill); color: var(--profile-pill-ink); font-weight: 650; }
@@ -157,7 +156,6 @@
     background: var(--profile-pill);
     color: var(--profile-pill-ink);
     font: inherit;
-    cursor: pointer;
 }
 .profile-photo-field .profile-photo-hint { margin: 8px 0 0; color: var(--profile-muted); font-size: 12.5px; font-weight: 500; }
 .profile-photo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -169,7 +167,6 @@
     background: #131b26bf;
     color: #f3f4f6;
     font: 500 12px "Inter Tight", Arial, sans-serif;
-    cursor: pointer;
 }
 .profile-photo-field :is(.profile-photo-actions, .profile-crop-controls) button:hover { border-color: var(--profile-gold); }
 [data-theme="light"] .profile-photo-field :is(.profile-photo-actions, .profile-crop-controls) button { color: #fff; }

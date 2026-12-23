@@ -1,29 +1,57 @@
-/* Shared motion: easings, the sand sweep between pages, the loader, and the traveler account and Guild Portal animations. */
+/* Shared motion: easings, the mouse pointer, the sand sweep between pages, the loader, and the traveler account and Guild Portal animations. */
 /* All movement stays off for reduced-motion users and on paper; content always ends visible. */
 @property --sand { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --spin { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 :root {
     --ease-out: cubic-bezier(.2, .8, .2, 1);
     --spring: linear(0, .5 18%, 1.06 40%, .98 60%, 1.01 80%, 1);
     --sweep: 1600ms;
     --arrive: 0ms;
-    /* The element of each nation. */
-    --anemo: #7ff0d0;
-    --geo: #ffcf5c;
-    --electro: #c9a0ff;
-    --dendro: #b5df5a;
-    --hydro: #5cc8ff;
-    --pyro: #ff8a5c;
-    --cryo: #bdf1ff;
+    /* A star made of light, in the text colour. */
+    --glint:
+        radial-gradient(closest-side, #fff, #0000) center / 100% 9% no-repeat,
+        radial-gradient(closest-side, #fff, #0000) center / 9% 100% no-repeat,
+        radial-gradient(closest-side, #fff, currentcolor 25%, #0000) center / 50% 50% no-repeat;
+}
+/* The colour of each nation's element: on its page, on every link to it, on its bookings and departures, and on its star among the seven. */
+:is(.mondstadt-page, [href="mondstadt.html"], [data-nation="Mondstadt"], .seven-stars > :nth-child(1)) { --element: #7ff0d0; }
+:is(.liyue-page, [href="liyue.html"], [data-nation="Liyue"], .seven-stars > :nth-child(2)) { --element: #ffcf5c; }
+:is(.inazuma-page, [href="inazuma.html"], [data-nation="Inazuma"], .seven-stars > :nth-child(3)) { --element: #c9a0ff; }
+:is(.sumeru-page, [href="sumeru.html"], [data-nation="Sumeru"], .seven-stars > :nth-child(4)) { --element: #b5df5a; }
+:is(.fontaine-page, [href="fontaine.html"], [data-nation="Fontaine"], .seven-stars > :nth-child(5)) { --element: #5cc8ff; }
+:is(.natlan-page, [href="natlan.html"], [data-nation="Natlan"], .seven-stars > :nth-child(6)) { --element: #ff8a5c; }
+:is(.snezhnaya-page, [href="snezhnaya.html"], [data-nation="Snezhnaya"], .seven-stars > :nth-child(7)) { --element: #bdf1ff; }
+.seven-stars > * { color: var(--element); }
+
+/* The table row under the mouse lights up, in the colour of its nation if it has one. */
+@media (hover: hover) {
+    :is(.account-table, .data-table, .departure-results) tbody tr:not(.departure-edit-row) {
+        transition: box-shadow 200ms ease;
+        &:hover { box-shadow: inset 4px 0 var(--element, #ffd77a), inset 0 0 0 99rem color-mix(in srgb, var(--element, #ffd77a) 14%, #0000); }
+    }
 }
 /* Staff change views often, so theirs is quicker. */
 :root:has(> .workspace-mode) { --sweep: 1000ms; }
 /* After a sweep, entrances wait until the sand has passed. */
 :root.swept { --arrive: calc(var(--sweep) * .35); }
 
+/* The mouse pointer is the game's white kite with a gold gem. It lights up over everything that can be clicked. */
+:root { cursor: url("../image/pointer.svg") 2 2, auto; }
+:is(label, input[type="date"], :disabled) { cursor: inherit; }
+:is(a[href], button, select, summary, [role="option"], input:is([type="checkbox"], [type="file"], [type="range"]), label:has([type="checkbox"])):not(:disabled),
+::file-selector-button,
+::-webkit-calendar-picker-indicator { cursor: url("../image/pointer-hover.svg") 4 4, pointer; }
+
+/* Text cannot be selected, so clicking around never colours it. Only what is typed into a field can, to correct it. */
+body { -webkit-user-select: none; user-select: none; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+:is(a, img) { -webkit-user-drag: none; }
+::selection { background: #ffd054; color: #0a131d; }
+
 /* Pop-up messages fading out (shared/js/auto-hide.js). */
 .popup-hiding { opacity: 0; transition: opacity 400ms; }
 
-/* Flying stars (js/stars.js) lie above everything and let clicks through. Gold and aqua like the logo; a nation page uses its element. */
+/* Flying stars (js/stars.js) lie above everything and let clicks through. Gold and aqua like the logo; what belongs to a nation has its element. */
 body { --stars: #fff6db, #ffecb3, #ffd77a, #c9f3ee, #8fe3e6; }
 .stars { position: fixed; inset: 0; width: 100vw; height: 100vh; margin: 0; padding: 0; border: 0; background: none; pointer-events: none; }
 @media print { .stars { display: none; } }
@@ -51,14 +79,6 @@ body { --stars: #fff6db, #ffecb3, #ffd77a, #c9f3ee, #8fe3e6; }
     clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
     animation: loader-star 480ms ease-in-out calc(sibling-index() * 120ms) infinite alternate both;
 }
-/* One star for each nation: Mondstadt, Liyue, Inazuma, Sumeru, Fontaine, Natlan, Snezhnaya. */
-.seven-stars > :nth-child(1) { color: var(--anemo); }
-.seven-stars > :nth-child(2) { color: var(--geo); }
-.seven-stars > :nth-child(3) { color: var(--electro); }
-.seven-stars > :nth-child(4) { color: var(--dendro); }
-.seven-stars > :nth-child(5) { color: var(--hydro); }
-.seven-stars > :nth-child(6) { color: var(--pyro); }
-.seven-stars > :nth-child(7) { color: var(--cryo); }
 
 @media screen and (prefers-reduced-motion: no-preference) {
     /* Sand sweep: js/motion.js captures the leaving view as page-out. It breaks into golden sand with an aqua trail
@@ -108,6 +128,38 @@ body { --stars: #fff6db, #ffecb3, #ffd77a, #c9f3ee, #8fe3e6; }
     :is(.status-badge, .assignee-pill, .departure-seats, .alert-box, .save-toast, .inquiry-status) { animation: pop-in 600ms var(--spring) calc(var(--arrive) + 200ms) backwards; }
     .account-countdown:not(.overdue) { animation: pop-in 700ms var(--spring) calc(var(--arrive) + 400ms) backwards, glow 2.4s ease-in-out 1.1s infinite alternate; }
 
+    /* A light passes over the main buttons now and then. */
+    :is(.journey-button, .booking-button, .inquiry-primary, .departure-button, .btn-gold-full) { position: relative; isolation: isolate; }
+    :is(.journey-button, .booking-button, .inquiry-primary, .departure-button, .auth-mode .btn-gold-full):not(:disabled)::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(110deg, #0000 42%, #fffc, #0000 58%) 100% 0 / 250% 100% no-repeat;
+        animation: shine 4s ease-in-out infinite;
+    }
+
+    /* A light on the edge of cards: it follows the mouse (js/motion.js), and runs around the sign-in cards. */
+    :is(.account-card, .auth-card, .departure-panel, .kpi-card, .panel-card) { position: relative; }
+    :is(.account-card, .auth-card, .departure-panel, .kpi-card, .panel-card)::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        padding: 3px;
+        border-radius: inherit;
+        background: radial-gradient(circle 420px at calc(50% + var(--x, 0) * 50%) calc(50% + var(--y, 0) * 50%), var(--element, #ffe39a), #0000);
+        mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 300ms ease;
+    }
+    :is(.account-auth .account-card, .auth-card)::after {
+        opacity: 1;
+        background: conic-gradient(from var(--spin), #0000 60%, #ffd77a 90%, #fff);
+        animation: spin 6s linear infinite;
+    }
+
     /* Dialogs and menus open softly. */
     :is(.account-page, .auth-mode, .workspace-mode) dialog[open] { animation: pop-in 400ms var(--spring); }
     :is(.account-page, .auth-mode, .workspace-mode) dialog[open]::backdrop { animation: fade 300ms ease; }
@@ -126,11 +178,14 @@ body { --stars: #fff6db, #ffecb3, #ffd77a, #c9f3ee, #8fe3e6; }
         }
         .kpi-card { transition: translate 250ms ease, box-shadow 250ms ease; }
         .kpi-card:hover { translate: 0 -3px; box-shadow: 0 12px 26px #0004; }
+        :is(.account-card, .departure-panel, .kpi-card, .panel-card):hover::after { opacity: 1; }
     }
     :is(.inquiry-primary, .inquiry-secondary, .account-inline button, .departure-button, .departure-quiet, .departure-nations a,
         .btn-gold-full, .btn-ghost-sm, .btn-approve, .btn-reject, .profile-photo-field button):not(:disabled):active { scale: .97; translate: none; }
 }
 
+@keyframes spin { to { --spin: 1turn; } }
+@keyframes shine { 45%, 100% { background-position: 0 0; } }
 @keyframes sand-fall { from { --sand: -480px; } to { --sand: 100vh; } }
 @keyframes dust { to { translate: -900px -900px; } }
 @keyframes loader-star { from { opacity: .65; scale: .75; } to { opacity: 1; scale: 1.2; } }

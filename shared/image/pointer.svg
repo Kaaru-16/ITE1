@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 64 64">
+    <linearGradient id="gold" x2="1" y2="1"><stop offset=".2" stop-color="#ffb000"/><stop offset=".9" stop-color="#ffd61f"/></linearGradient>
+    <g style="filter: drop-shadow(0 1px 2px #0a131db3)">
+        <path d="M4 4Q25 16 52 15.4 41.9 32 49.4 49.4 32 41.9 15.4 52 16 25 4 4Z" fill="#fff" stroke="#5b4620" stroke-width="1.8" stroke-linejoin="round" paint-order="stroke"/>
+        <path d="M4 4Q16 25 15.4 52L26 41.4Q26 32 23.3 23.3Z" fill="#eceedd"/>
+        <path d="M52 15.4Q41.9 32 49.4 49.4 32 41.9 15.4 52L26 41.4Q26 32 23.3 23.3 32 26 41.4 26Z" fill="url(#gold)"/>
+        <path d="M27.5 27.8 37.2 28.6 28.6 37.2Z" fill="#ffee3d"/>
+    </g>
+</svg>

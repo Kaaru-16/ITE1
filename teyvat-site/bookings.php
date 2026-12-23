@@ -16,7 +16,7 @@ pageStart('My Bookings', PRICE_NOTE);
 <?php endif; ?>
 <div class="account-columns account-list">
     <?php foreach ($bookings as $booking): $payment = $booking['payment']; ?>
-        <article class="inquiry-dialog account-card">
+        <article class="inquiry-dialog account-card" data-nation="<?= e($booking['nation_name']) ?>">
             <div class="inquiry-panel">
                 <header class="inquiry-header">
                     <span class="inquiry-eyebrow"><?= e($booking['invoice_no'] ?? 'Booking ' . $booking['order_id']) ?></span>

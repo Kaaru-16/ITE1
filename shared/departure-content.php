@@ -82,7 +82,7 @@ $editInList = $editingId !== null && in_array($editingId, array_map('strval', ar
                     </tr></thead>
                     <tbody role="rowgroup">
                     <?php foreach ($departures as $row): ?>
-                        <tr role="row">
+                        <tr role="row" data-nation="<?= departureEsc($row['nation_name']) ?>">
                             <td role="cell" data-label="Dates"><time datetime="<?= departureEsc($row['start_date']) ?>"><?= departureEsc($row['start_date']) ?></time>
                                 <small>to <?= departureEsc($row['end_date']) ?></small></td>
                             <th scope="row" role="rowheader"><?= departureEsc($row['itinerary']) ?>

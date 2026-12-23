@@ -48,8 +48,8 @@
         top: -4.9479vw;
         left: 44.53125vw;
         right: auto;
-        overflow: hidden;
     }
+    .companion-art { position: absolute; inset: 0; overflow: hidden; }
     .companion img { position: absolute; top: -7.84%; left: -.03%; width: 100.06%; height: 107.96%; }
     .landing-page .destinations { width: 86.9792%; margin-left: 6.7708%; padding-top: 8.6979vw; padding-bottom: 0; }
     .landing-page .section-head { height: 8.1771vw; margin-bottom: 0; }
@@ -202,5 +202,4 @@
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     * { transition: none !important; }
-    .card:hover { transform: none; }
 }

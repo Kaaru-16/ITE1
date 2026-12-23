@@ -37,7 +37,6 @@
     box-sizing: border-box;
     font: 600 .9rem/1.15 system-ui, sans-serif;
     text-decoration: none;
-    cursor: pointer;
 }
 .departure-button { color: #161e29; background: var(--gold); }
 .departure-button:hover { background: #ffe2a0; }
