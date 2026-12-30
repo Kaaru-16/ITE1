@@ -73,7 +73,7 @@ function sendBookingNotice(PDO $db, string $orderId, string $event): void
         $https = ($_SERVER['HTTPS'] ?? 'off') !== 'off';
         // The public site sits beside the Guild Portal (…/guild-portal/api/portal-data.php → …/teyvat-site/).
         $link = ($https ? 'https' : 'http') . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost')
-            . dirname($_SERVER['SCRIPT_NAME'] ?? '/ITelect/ITE1/guild-portal/api/x', 3) . "/teyvat-site/booking.php?ref=$orderId";
+            . rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/ITelect/ITE1/guild-portal/api/x', 3), '/\\') . "/teyvat-site/booking.php?ref=$orderId";
         sendMail($booking['customer_email'], ...bookingNotice($booking, $event, $link));
     } catch (Throwable $error) {
         error_log("Booking notice ($event, $orderId): " . $error->getMessage());
