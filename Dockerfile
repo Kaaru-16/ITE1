@@ -1,8 +1,10 @@
 # Runs the public site on Render (https://render.com) with Apache and PHP, as XAMPP does on a PC.
 FROM php:8.5-apache
 
+# On Render every visitor seems to come from this machine, so Apache's status page (local visitors only) is switched off.
 RUN docker-php-ext-install pdo_mysql \
     && a2enmod headers rewrite \
+    && a2dismod -f status \
     && mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
 # Render handles HTTPS in front of Apache and says in PORT where Apache has to listen.
