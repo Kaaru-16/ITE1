@@ -1,5 +1,5 @@
 <?php
-// Sends email over SMTP (Gmail) Settings: database/config/mail.php.
+// Sends email over SMTP (Gmail), or through a Google script where a host blocks SMTP. Settings: database/config/mail.php.
 // Without a password there, emails go to mail-log.txt (for local tests).
 if (realpath($_SERVER['SCRIPT_FILENAME'] ?? '') === __FILE__) {
     http_response_code(404);
@@ -82,11 +82,34 @@ function mailBody(string $text, ?string $html): array
         . chunk_split(base64_encode(file_get_contents(MAIL_LOGO))) . "--$related--"];
 }
 
+// Hands the email to the Google script of the mail account (database/config/mail-script.gs).
+function sendMailByScript(array $config, string $to, string $subject, string $text, ?string $html): string
+{
+    // No PHP warning here: it would put the script's secret address in the log.
+    $reply = @file_get_contents($config['script'], false, stream_context_create(['http' => [
+        'method' => 'POST',
+        'header' => 'Content-Type: application/json',
+        'content' => json_encode([
+            'to' => $to,
+            'subject' => $subject,
+            'text' => $text,
+            'html' => $html,
+            'name' => $config['from_name'] ?? 'Teyvat Travel Services',
+            'replyTo' => MAIL_NO_REPLY,
+            'logo' => base64_encode(file_get_contents(MAIL_LOGO)),
+        ]),
+        'timeout' => 30,
+    ]]));
+    if ($reply !== 'sent') throw new RuntimeException('The Google mail script did not send the email.');
+    return 'sent';
+}
+
 // Returns 'sent', or 'logged' when no mail account is set. Throws on failure.
 function sendMail(string $to, string $subject, string $text, ?string $html = null): string
 {
     $configPath = mailConfigPath();
     $config = is_readable($configPath) ? require $configPath : [];
+    if (!empty($config['script'])) return sendMailByScript($config, $to, $subject, $text, $html);
     $password = str_replace(' ', '', $config['password'] ?? ''); // App Passwords are shown with spaces
     if ($password === '') {
         $log = dirname($configPath) . '/mail-log.txt';

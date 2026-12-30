@@ -6,4 +6,6 @@ return [
     'username' => 'teyvattravelservices@gmail.com',
     'password' => 'tzsr oxsw ttgx tcym',
     'from_name' => 'Teyvat Travel Services',
+    // Address of the Google script that sends the emails on Render, which blocks SMTP (mail-script.gs). Empty on XAMPP.
+    'script' => getenv('TEYVAT_MAIL_SCRIPT') ?: '',
 ];

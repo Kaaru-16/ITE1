@@ -1,0 +1,7 @@
+# Not needed on the public site.
+.*
+Dockerfile
+LICENSE
+README.md
+tests
+!.htaccess

@@ -6,13 +6,14 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
 
 ## What's in the repo
 
-| Folder | Purpose |
+| Folder or file | Purpose |
 | --- | --- |
 | `teyvat-site/` | Public website: nation pages, departures, sign-up, sign-in and password reset, the booking dialog, My Bookings, and account settings. |
 | `guild-portal/` | Staff portal: booking queue, booking detail, payments, departure inventory, packages, passengers, and the Director's overview. |
 | `shared/` | Code both sides use: sessions, CSRF, passwords, mail, payment methods, departure views, the profile photo editor, fonts, styles, page animations and the mouse pointer. |
 | `database/` | PDO connection, invoice and departure rules, passenger checks, connection settings in `database/config/`, and the SQL files `schema.sql` and `seed.sql`. |
 | `tests/` | Smoke test of the running site and a mail check. |
+| `Dockerfile` | Runs the public site on Render. XAMPP does not need it. |
 
 ## Requirements
 
@@ -66,6 +67,17 @@ Travelers sign up, browse tour packages and scheduled departures, and book a tri
 - Website: <http://localhost/ITE1/teyvat-site/company.html>
 - Guild Portal: <http://localhost/ITE1/guild-portal/>
 
+## Public site
+
+- Website: <https://teyvat-travel.onrender.com/>
+- Guild Portal: <https://teyvat-travel.onrender.com/guild-portal/>
+
+It runs on the free plan of [Render](https://render.com). Every push to `main` updates it within a few minutes.
+
+- It uses the same shared database as XAMPP, so its bookings, accounts, and emails are real.
+- After 15 minutes without visitors it goes to sleep. The next visit then takes about a minute, and everyone has to sign in again.
+- Render blocks the ports that SMTP needs, so there a Google script in the project's Gmail account sends the emails, up to 100 a day. The script and its setup are in `database/config/mail-script.gs`. Render keeps its address under **Environment** as `TEYVAT_MAIL_SCRIPT`. Keep that address secret: whoever has it can send emails from the account.
+
 ## Animations and pointer
 
 Both sites are animated in the style of Genshin Impact:
@@ -90,8 +102,8 @@ All movement stops if you turn off animation effects in Windows (**Settings > Ac
 
 | Role | Where to sign in | Email | Password |
 | --- | --- | --- | --- |
-| Director | Guild Portal | `kirk.anbasdelasma@teyvat.example` | `password126->?$%%%` |
-| Staff | Guild Portal | `staff@teyvat.example` | `08fd3a5a5eb0f573d4d4e8ad` |
+| Director | Guild Portal | `kirk.anbasdelasma@teyvat.example` | Ask the team |
+| Staff | Guild Portal | `staff@teyvat.example` | Ask the team |
 
 The Director sees the KPI overview and manages packages, departures, passengers, and staff. The staff account can view and update the bookings assigned to it, but not manage the catalog. It is deactivated on the shared database: the Director can turn it back on with **Restore access** in Staff Management. These accounts are on the team's shared database; `seed.sql` adds no accounts.
 
